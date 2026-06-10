@@ -16,10 +16,11 @@ function AtlasNodeImpl({ data, selected }: NodeProps<{ node: GraphNode }>) {
   return (
     <div
       className={cn(
-        'group relative w-[224px] rounded-xl px-3.5 py-3 transition-all duration-200',
+        'group relative w-[240px] rounded-xl px-3.5 py-3 transition-all duration-200',
         'glass',
         selected ? 'ring-1' : 'hover:-translate-y-0.5',
       )}
+      title={n.name}
       style={{
         boxShadow: selected
           ? `0 0 0 1px ${color}, 0 12px 40px -8px ${color}55`
@@ -48,13 +49,13 @@ function AtlasNodeImpl({ data, selected }: NodeProps<{ node: GraphNode }>) {
           >
             {label}
           </div>
-          <div className="truncate text-[13px] font-medium leading-tight text-fg">
+          <div className="text-[13px] font-medium leading-snug text-fg [overflow-wrap:anywhere]">
             {n.name}
           </div>
         </div>
       </div>
       {sub && (
-        <div className="mt-1.5 truncate pl-1.5 font-mono text-[10px] text-faint">
+        <div className="mt-1.5 pl-1.5 font-mono text-[10px] leading-snug text-faint [overflow-wrap:anywhere]">
           {sub}
         </div>
       )}

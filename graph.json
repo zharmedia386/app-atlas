@@ -1,0 +1,232 @@
+{
+  "version": "0.1.0",
+  "generatedAt": "2026-06-10T23:16:37.115Z",
+  "root": "/Users/azhar/Documents/000_Exploration/Web/app-atlas/sample/nest-prisma",
+  "nodes": [
+    {
+      "id": "controller:app-controller",
+      "type": "controller",
+      "name": "AppController",
+      "file": "src/app.controller.ts",
+      "line": 14
+    },
+    {
+      "id": "route:get-post-id",
+      "type": "route",
+      "name": "GET /post/:id",
+      "file": "src/app.controller.ts",
+      "line": 18,
+      "meta": {
+        "method": "GET",
+        "path": "/post/:id",
+        "handler": "AppController.getPostById"
+      }
+    },
+    {
+      "id": "route:get-feed",
+      "type": "route",
+      "name": "GET /feed",
+      "file": "src/app.controller.ts",
+      "line": 23,
+      "meta": {
+        "method": "GET",
+        "path": "/feed",
+        "handler": "AppController.getFilteredPosts"
+      }
+    },
+    {
+      "id": "route:get-users",
+      "type": "route",
+      "name": "GET /users",
+      "file": "src/app.controller.ts",
+      "line": 53,
+      "meta": {
+        "method": "GET",
+        "path": "/users",
+        "handler": "AppController.getAllUsers"
+      }
+    },
+    {
+      "id": "route:get-user-id-drafts",
+      "type": "route",
+      "name": "GET /user/:id/drafts",
+      "file": "src/app.controller.ts",
+      "line": 58,
+      "meta": {
+        "method": "GET",
+        "path": "/user/:id/drafts",
+        "handler": "AppController.getDraftsByUser"
+      }
+    },
+    {
+      "id": "route:post-post",
+      "type": "route",
+      "name": "POST /post",
+      "file": "src/app.controller.ts",
+      "line": 65,
+      "meta": {
+        "method": "POST",
+        "path": "/post",
+        "handler": "AppController.createDraft"
+      }
+    },
+    {
+      "id": "route:post-signup",
+      "type": "route",
+      "name": "POST /signup",
+      "file": "src/app.controller.ts",
+      "line": 81,
+      "meta": {
+        "method": "POST",
+        "path": "/signup",
+        "handler": "AppController.signupUser"
+      }
+    },
+    {
+      "id": "route:put-publish-id",
+      "type": "route",
+      "name": "PUT /publish/:id",
+      "file": "src/app.controller.ts",
+      "line": 104,
+      "meta": {
+        "method": "PUT",
+        "path": "/publish/:id",
+        "handler": "AppController.togglePublishPost"
+      }
+    },
+    {
+      "id": "route:delete-post-id",
+      "type": "route",
+      "name": "DELETE /post/:id",
+      "file": "src/app.controller.ts",
+      "line": 121,
+      "meta": {
+        "method": "DELETE",
+        "path": "/post/:id",
+        "handler": "AppController.deletePost"
+      }
+    },
+    {
+      "id": "route:put-post-id-views",
+      "type": "route",
+      "name": "PUT /post/:id/views",
+      "file": "src/app.controller.ts",
+      "line": 128,
+      "meta": {
+        "method": "PUT",
+        "path": "/post/:id/views",
+        "handler": "AppController.incrementPostViewCount"
+      }
+    },
+    {
+      "id": "service:prisma-service",
+      "type": "service",
+      "name": "PrismaService",
+      "file": "src/prisma.service.ts",
+      "line": 5
+    },
+    {
+      "id": "table:user",
+      "type": "table",
+      "name": "User",
+      "meta": {
+        "model": "User"
+      }
+    },
+    {
+      "id": "table:post",
+      "type": "table",
+      "name": "Post",
+      "meta": {
+        "model": "Post"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "routesTo:route:get-post-id->controller:app-controller",
+      "source": "route:get-post-id",
+      "target": "controller:app-controller",
+      "relation": "routesTo"
+    },
+    {
+      "id": "routesTo:route:get-feed->controller:app-controller",
+      "source": "route:get-feed",
+      "target": "controller:app-controller",
+      "relation": "routesTo"
+    },
+    {
+      "id": "routesTo:route:get-users->controller:app-controller",
+      "source": "route:get-users",
+      "target": "controller:app-controller",
+      "relation": "routesTo"
+    },
+    {
+      "id": "routesTo:route:get-user-id-drafts->controller:app-controller",
+      "source": "route:get-user-id-drafts",
+      "target": "controller:app-controller",
+      "relation": "routesTo"
+    },
+    {
+      "id": "routesTo:route:post-post->controller:app-controller",
+      "source": "route:post-post",
+      "target": "controller:app-controller",
+      "relation": "routesTo"
+    },
+    {
+      "id": "routesTo:route:post-signup->controller:app-controller",
+      "source": "route:post-signup",
+      "target": "controller:app-controller",
+      "relation": "routesTo"
+    },
+    {
+      "id": "routesTo:route:put-publish-id->controller:app-controller",
+      "source": "route:put-publish-id",
+      "target": "controller:app-controller",
+      "relation": "routesTo"
+    },
+    {
+      "id": "routesTo:route:delete-post-id->controller:app-controller",
+      "source": "route:delete-post-id",
+      "target": "controller:app-controller",
+      "relation": "routesTo"
+    },
+    {
+      "id": "routesTo:route:put-post-id-views->controller:app-controller",
+      "source": "route:put-post-id-views",
+      "target": "controller:app-controller",
+      "relation": "routesTo"
+    },
+    {
+      "id": "dependsOn:controller:app-controller->service:prisma-service",
+      "source": "controller:app-controller",
+      "target": "service:prisma-service",
+      "relation": "dependsOn"
+    },
+    {
+      "id": "queries:controller:app-controller->table:post",
+      "source": "controller:app-controller",
+      "target": "table:post",
+      "relation": "queries"
+    },
+    {
+      "id": "queries:controller:app-controller->table:user",
+      "source": "controller:app-controller",
+      "target": "table:user",
+      "relation": "queries"
+    }
+  ],
+  "stats": {
+    "route": 9,
+    "controller": 1,
+    "service": 1,
+    "table": 2,
+    "event": 0,
+    "queue": 0,
+    "worker": 0,
+    "guard": 0,
+    "interceptor": 0,
+    "pipe": 0,
+    "middleware": 0
+  }
+}

@@ -3,8 +3,8 @@ import { MarkerType, type Node, type Edge } from 'reactflow';
 import type { Graph } from './types';
 import { EDGE_KIND } from './lib/nodeMeta';
 
-const W = 224;
-const H = 70;
+const W = 240;
+const H = 88;
 
 export function toFlow(graph: Graph): { nodes: Node[]; edges: Edge[] } {
   const g = new dagre.graphlib.Graph();

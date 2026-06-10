@@ -29,16 +29,28 @@ export function DetailPanel({
   return (
     <AnimatePresence>
       {node && (
-        <motion.aside
-          key={node.id}
-          initial={{ x: 440, opacity: 0.4 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={{ x: 440, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 34 }}
-          className="glass absolute right-3 top-3 bottom-3 z-20 flex w-[420px] flex-col rounded-2xl"
-        >
-          <PanelBody node={node} src={src} loading={loading} onClose={onClose} />
-        </motion.aside>
+        <>
+          {/* backdrop: dims + blurs the canvas so the panel holds focus */}
+          <motion.div
+            key="detail-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={onClose}
+            className="absolute inset-0 z-10 bg-ink/55 backdrop-blur-[2px]"
+          />
+          <motion.aside
+            key={node.id}
+            initial={{ x: 440, opacity: 0.4 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 440, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 34 }}
+            className="absolute right-3 top-3 bottom-3 z-20 flex w-[420px] flex-col overflow-hidden rounded-2xl border border-line-strong bg-ink-2/98 shadow-2xl backdrop-blur-xl"
+          >
+            <PanelBody node={node} src={src} loading={loading} onClose={onClose} />
+          </motion.aside>
+        </>
       )}
     </AnimatePresence>
   );

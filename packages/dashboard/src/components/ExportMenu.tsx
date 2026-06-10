@@ -15,7 +15,7 @@ interface ExportMenuProps {
 
 export function ExportMenu({ containerRef, view }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
-  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied'>('idle');
+  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
   const menuRef = useRef<HTMLDivElement>(null);
   const isGraphView = view === 'graph';
 
@@ -35,6 +35,31 @@ export function ExportMenu({ containerRef, view }: ExportMenuProps) {
       document.removeEventListener('pointerdown', onPointer);
     };
   }, [open]);
+
+  async function copyText(text: string) {
+    // navigator.clipboard needs a secure context + focus and can reject; fall
+    // back to a hidden textarea + execCommand so copy works everywhere.
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return;
+      } catch {
+        /* fall through to legacy path */
+      }
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (!ok) throw new Error('copy failed');
+  }
 
   function triggerDownload(dataUrl: string, filename: string) {
     const a = document.createElement('a');
@@ -61,13 +86,14 @@ export function ExportMenu({ containerRef, view }: ExportMenuProps) {
     setCopyState('copying');
     try {
       const text = await fetchExport('mermaid');
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       setCopyState('copied');
       setTimeout(() => setCopyState('idle'), 1500);
     } catch {
-      setCopyState('idle');
+      setCopyState('error');
+      setTimeout(() => setCopyState('idle'), 2000);
     }
-    setOpen(false);
+    // keep the menu open so the Copied!/failed feedback is visible
   }
 
   return (
@@ -111,7 +137,15 @@ export function ExportMenu({ containerRef, view }: ExportMenuProps) {
               <div className="mx-2 my-1 border-t border-line" />
               <MenuItem
                 icon={<FileCode size={14} strokeWidth={2} />}
-                label={copyState === 'copied' ? 'Copied!' : 'Copy Mermaid'}
+                label={
+                  copyState === 'copied'
+                    ? 'Copied!'
+                    : copyState === 'error'
+                      ? 'Copy failed'
+                      : copyState === 'copying'
+                        ? 'Copying…'
+                        : 'Copy Mermaid'
+                }
                 disabled={copyState === 'copying'}
                 onClick={copyMermaid}
               />
