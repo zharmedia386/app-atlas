@@ -9,6 +9,9 @@ describe('nodeId', () => {
   it('handles route names with verb and path', () => {
     expect(nodeId('route', 'GET /users/:id')).toBe('route:get-users-id');
   });
+  it('splits acronyms in class names', () => {
+    expect(nodeId('controller', 'APIController')).toBe('controller:api-controller');
+  });
 });
 
 describe('edgeId', () => {

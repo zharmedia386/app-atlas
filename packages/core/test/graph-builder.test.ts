@@ -34,4 +34,12 @@ describe('buildGraph', () => {
     expect(g.version).toBe('0.1.0');
     expect(g.root).toBe('/r');
   });
+  it('dedupes edges by id', () => {
+    const dupEdges: GraphEdge[] = [
+      { id: 'e1', source: 'controller:users-controller', target: 'service:users-service', relation: 'dependsOn' },
+      { id: 'e1', source: 'controller:users-controller', target: 'service:users-service', relation: 'dependsOn' },
+    ];
+    const g = buildGraph({ root: '/r', nodes, edges: dupEdges });
+    expect(g.edges).toHaveLength(1);
+  });
 });
