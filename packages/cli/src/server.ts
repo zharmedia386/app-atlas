@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { readFileSync, existsSync, statSync, realpathSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, realpathSync, watchFile } from 'node:fs';
 import { join, resolve, extname, relative, isAbsolute } from 'node:path';
 import { toMermaid } from '@appatlas/core';
 
@@ -39,14 +39,35 @@ export function isWithinRoot(root: string, absReal: string): boolean {
 }
 
 export function createDashboardServer(config: ServerConfig) {
+  // live-reload: SSE clients are notified whenever graph.json changes on disk
+  // (e.g. `appatlas watch` re-scans, or a manual re-scan in another terminal).
+  const sseClients = new Set<ServerResponse>();
+  watchFile(config.graphFile, { interval: 400 }, (cur, prev) => {
+    if (cur.mtimeMs !== prev.mtimeMs) {
+      for (const client of sseClients) client.write('data: reload\n\n');
+    }
+  });
+
   return createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', `http://${config.host}:${config.port}`);
     const path = url.pathname;
     if (path === '/api/graph') return sendGraph(res, config);
     if (path === '/api/source') return sendSource(res, config, url);
     if (path === '/api/export') return sendExport(res, config, url);
+    if (path === '/api/events') return sendEvents(res, sseClients);
     return sendStatic(res, config, path);
   });
+}
+
+function sendEvents(res: ServerResponse, clients: Set<ServerResponse>): void {
+  res.writeHead(200, {
+    'content-type': 'text/event-stream',
+    'cache-control': 'no-cache',
+    connection: 'keep-alive',
+  });
+  res.write('retry: 2000\n\n');
+  clients.add(res);
+  res.on('close', () => clients.delete(res));
 }
 
 function sendGraph(res: ServerResponse, config: ServerConfig): void {

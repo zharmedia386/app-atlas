@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { runScan } from './commands/scan.js';
 import { runServe } from './commands/serve.js';
+import { runWatch } from './commands/watch.js';
 import { runExport } from './commands/export.js';
 
 const program = new Command();
@@ -20,6 +21,15 @@ program
   .option('-h, --host <host>', 'host', '127.0.0.1')
   .action(async (path: string, opts: { port: string; host: string }) => {
     await runServe(path, { port: Number(opts.port), host: opts.host });
+  });
+
+program
+  .command('watch')
+  .argument('[path]', 'project root', '.')
+  .option('-p, --port <port>', 'port', '3000')
+  .option('-h, --host <host>', 'host', '127.0.0.1')
+  .action(async (path: string, opts: { port: string; host: string }) => {
+    await runWatch(path, { port: Number(opts.port), host: opts.host });
   });
 
 program

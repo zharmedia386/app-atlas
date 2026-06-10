@@ -40,6 +40,8 @@ Once published: `npx appatlas scan . && npx appatlas serve .`
 
 - `appatlas scan [path]` — scan a project, write `.appatlas/graph.json`
 - `appatlas serve [path] [--port 3000] [--host 127.0.0.1]` — serve the dashboard (loopback only)
+- `appatlas watch [path] [--port 3000]` — scan + serve, then re-scan on file change and live-reload the dashboard
+- `appatlas export <mermaid|json> [path] [--out file]` — export the graph
 
 ## Config (optional)
 
