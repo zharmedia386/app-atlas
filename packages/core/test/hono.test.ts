@@ -39,6 +39,13 @@ describe('HonoAdapter', () => {
     expect(routes).toHaveLength(2);
   });
 
+  it('ignores .on() calls (method-first signature would mis-parse the path)', () => {
+    const { nodes } = run();
+    // no node should have the HTTP method captured as a path
+    expect(nodes.some((n) => n.meta?.path === 'GET')).toBe(false);
+    expect(nodes.some((n) => n.meta?.path === '/legacy')).toBe(false);
+  });
+
   it('emits no edges', () => {
     const { edges } = run();
     expect(edges).toHaveLength(0);

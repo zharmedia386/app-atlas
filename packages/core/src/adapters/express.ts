@@ -58,10 +58,9 @@ export class ExpressAdapter implements Adapter {
         if (lastArgKind === SyntaxKind.Identifier) {
           handlerText = lastArg.getText();
         } else {
-          // inline function/arrow — truncate to first 40 chars
+          // inline function/arrow — truncate to ~40 chars
           const raw = lastArg.getText().replace(/\s+/g, ' ').trim();
-          handlerText = raw.length > 40 ? raw.slice(0, 40) : raw;
-          if (raw.length > 40) handlerText = raw.slice(0, 37) + '...';
+          handlerText = raw.length > 40 ? raw.slice(0, 37) + '...' : raw;
         }
 
         nodes.push({

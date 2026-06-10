@@ -4,7 +4,9 @@ import type { Adapter } from './adapter.js';
 import type { DiscoverResult, GraphNode } from '../types.js';
 import { nodeId } from '../ids.js';
 
-const HTTP_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'options', 'all', 'on']);
+// NOTE: `.on(method, path, handler)` is intentionally excluded — its first arg is
+// the HTTP method, not the path, so it can't be parsed by the shorthand logic below.
+const HTTP_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'options', 'all']);
 
 /**
  * Discovers Hono route definitions: shorthand calls like
