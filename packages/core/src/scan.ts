@@ -3,6 +3,7 @@ import { NestAdapter } from './adapters/nest.js';
 import { PrismaAdapter } from './adapters/prisma.js';
 import { EventsAdapter } from './adapters/events.js';
 import { JobsAdapter } from './adapters/jobs.js';
+import { NestLifecycleAdapter } from './adapters/nest-lifecycle.js';
 import { buildGraph } from './graph-builder.js';
 import type { Adapter } from './adapters/adapter.js';
 import type { Graph } from './types.js';
@@ -18,6 +19,7 @@ export function scan(root: string, options: ScanOptions = {}): Graph {
     new PrismaAdapter(root),
     new EventsAdapter(root),
     new JobsAdapter(root),
+    new NestLifecycleAdapter(root),
   ];
 
   const results = adapters.map((a) => a.discover(project));

@@ -5,7 +5,11 @@ export type NodeType =
   | 'table'
   | 'event'
   | 'queue'
-  | 'worker';
+  | 'worker'
+  | 'guard'
+  | 'interceptor'
+  | 'pipe'
+  | 'middleware';
 export type EdgeType =
   | 'routesTo'
   | 'dependsOn'
@@ -14,7 +18,8 @@ export type EdgeType =
   | 'emits'
   | 'listensTo'
   | 'enqueues'
-  | 'processes';
+  | 'processes'
+  | 'uses';
 
 export interface GraphNode {
   id: string;
