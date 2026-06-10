@@ -1,0 +1,90 @@
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { join, resolve, extname, relative, isAbsolute } from 'node:path';
+
+export interface ServerConfig {
+  root: string;
+  graphFile: string;
+  dashboardDir: string;
+  route: string;
+  host: string;
+  port: number;
+}
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.map': 'application/json',
+};
+
+export function resolveSafeSource(root: string, rel: string): string {
+  if (isAbsolute(rel)) {
+    const r = relative(root, rel);
+    if (r.startsWith('..')) throw new Error('path outside root');
+    return resolve(root, r);
+  }
+  const abs = resolve(root, rel);
+  if (relative(root, abs).startsWith('..')) throw new Error('path outside root');
+  return abs;
+}
+
+export function createDashboardServer(config: ServerConfig) {
+  return createServer((req: IncomingMessage, res: ServerResponse) => {
+    const url = new URL(req.url ?? '/', `http://${config.host}:${config.port}`);
+    const path = url.pathname;
+    if (path === '/api/graph') return sendGraph(res, config);
+    if (path === '/api/source') return sendSource(res, config, url);
+    return sendStatic(res, config, path);
+  });
+}
+
+function sendGraph(res: ServerResponse, config: ServerConfig): void {
+  if (!existsSync(config.graphFile)) {
+    res.writeHead(404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'No graph found. Run `appatlas scan` first.' }));
+    return;
+  }
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(readFileSync(config.graphFile, 'utf8'));
+}
+
+function sendSource(res: ServerResponse, config: ServerConfig, url: URL): void {
+  const file = url.searchParams.get('file') ?? '';
+  const line = Number(url.searchParams.get('line') ?? '0');
+  try {
+    const abs = resolveSafeSource(config.root, file);
+    if (!existsSync(abs)) throw new Error('not found');
+    const lines = readFileSync(abs, 'utf8').split('\n');
+    const from = Math.max(0, line - 6);
+    const to = Math.min(lines.length, line + 5);
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ file, from: from + 1, snippet: lines.slice(from, to).join('\n') }));
+  } catch {
+    res.writeHead(400, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'invalid source request' }));
+  }
+}
+
+function sendStatic(res: ServerResponse, config: ServerConfig, path: string): void {
+  let rel = path;
+  if (rel === '/' || rel === config.route || rel === `${config.route}/`) {
+    rel = '/index.html';
+  } else if (rel.startsWith(config.route)) {
+    rel = rel.slice(config.route.length) || '/index.html';
+  }
+  const file = join(config.dashboardDir, rel.replace(/^\/+/, ''));
+  const within = !relative(config.dashboardDir, file).startsWith('..');
+  if (within && existsSync(file) && statSync(file).isFile()) {
+    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+    res.end(readFileSync(file));
+    return;
+  }
+  // SPA fallback to index.html
+  const index = join(config.dashboardDir, 'index.html');
+  if (existsSync(index)) {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end(readFileSync(index));
+    return;
+  }
+  res.writeHead(404);
+  res.end('Not found');
+}

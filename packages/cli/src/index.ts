@@ -1,0 +1,24 @@
+import { Command } from 'commander';
+import { runScan } from './commands/scan.js';
+import { runServe } from './commands/serve.js';
+
+const program = new Command();
+program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.1.0');
+
+program
+  .command('scan')
+  .argument('[path]', 'project root to scan', '.')
+  .action(async (path: string) => {
+    await runScan(path);
+  });
+
+program
+  .command('serve')
+  .argument('[path]', 'project root', '.')
+  .option('-p, --port <port>', 'port', '3000')
+  .option('-h, --host <host>', 'host', '127.0.0.1')
+  .action(async (path: string, opts: { port: string; host: string }) => {
+    await runServe(path, { port: Number(opts.port), host: opts.host });
+  });
+
+program.parseAsync();
