@@ -27,6 +27,16 @@ export function resolveSafeSource(root: string, rel: string): string {
   return abs;
 }
 
+/**
+ * True if the symlink-resolved `absReal` path stays inside `root`. Canonicalizes
+ * the root too, so a project under a symlinked path (macOS /tmp -> /private/tmp)
+ * isn't falsely rejected.
+ */
+export function isWithinRoot(root: string, absReal: string): boolean {
+  const realRoot = realpathSync(root);
+  return !relative(realRoot, absReal).startsWith('..');
+}
+
 export function createDashboardServer(config: ServerConfig) {
   return createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', `http://${config.host}:${config.port}`);
@@ -66,7 +76,7 @@ function sendSource(res: ServerResponse, config: ServerConfig, url: URL): void {
   // re-verify the real (symlink-resolved) path stays inside root, else a symlink
   // planted in the project could leak files outside it
   const real = realpathSync(abs);
-  if (relative(config.root, real).startsWith('..')) {
+  if (!isWithinRoot(config.root, real)) {
     res.writeHead(400, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: 'invalid source request' }));
     return;

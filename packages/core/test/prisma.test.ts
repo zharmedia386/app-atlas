@@ -27,4 +27,13 @@ describe('PrismaAdapter', () => {
     );
     expect(q).toBeDefined();
   });
+  it('creates queries edges from prisma calls made directly in a controller', () => {
+    const { edges } = run();
+    const q = edges.find(
+      (e) => e.relation === 'queries' &&
+        e.source === 'controller:users-controller' &&
+        e.target === 'table:post',
+    );
+    expect(q).toBeDefined();
+  });
 });

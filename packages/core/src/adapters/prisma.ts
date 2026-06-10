@@ -23,8 +23,15 @@ export class PrismaAdapter implements Adapter {
 
     for (const cls of project.getSourceFiles().flatMap((f) => f.getClasses())) {
       const name = cls.getName();
-      if (!name || !cls.getDecorator('Injectable')) continue;
-      const serviceId = nodeId('service', name);
+      if (!name) continue;
+      // Prisma calls can live in services OR directly in controllers (no service
+      // layer). The query source is whichever node represents this class.
+      const consumerId = cls.getDecorator('Controller')
+        ? nodeId('controller', name)
+        : cls.getDecorator('Injectable')
+          ? nodeId('service', name)
+          : null;
+      if (!consumerId) continue;
 
       for (const call of cls.getDescendantsOfKind(SyntaxKind.CallExpression)) {
         const expr = call.getExpression();
@@ -36,8 +43,8 @@ export class PrismaAdapter implements Adapter {
         const tableId = tableIdByModelLower.get(modelName);
         if (!tableId) continue;
         edges.push({
-          id: edgeId('queries', serviceId, tableId),
-          source: serviceId, target: tableId, relation: 'queries',
+          id: edgeId('queries', consumerId, tableId),
+          source: consumerId, target: tableId, relation: 'queries',
         });
       }
     }
