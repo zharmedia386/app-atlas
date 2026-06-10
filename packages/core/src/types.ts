@@ -1,5 +1,20 @@
-export type NodeType = 'route' | 'controller' | 'service' | 'table';
-export type EdgeType = 'routesTo' | 'dependsOn' | 'calls' | 'queries';
+export type NodeType =
+  | 'route'
+  | 'controller'
+  | 'service'
+  | 'table'
+  | 'event'
+  | 'queue'
+  | 'worker';
+export type EdgeType =
+  | 'routesTo'
+  | 'dependsOn'
+  | 'calls'
+  | 'queries'
+  | 'emits'
+  | 'listensTo'
+  | 'enqueues'
+  | 'processes';
 
 export interface GraphNode {
   id: string;

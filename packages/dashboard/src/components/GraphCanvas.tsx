@@ -15,7 +15,7 @@ import { DetailPanel } from './DetailPanel';
 import { NODE_KIND } from '../lib/nodeMeta';
 
 const nodeTypes = { atlas: AtlasNode };
-const ORDER: NodeType[] = ['route', 'controller', 'service', 'table'];
+const ORDER: NodeType[] = ['route', 'controller', 'service', 'table', 'event', 'queue', 'worker'];
 
 export function GraphCanvas({ graph }: { graph: Graph }) {
   const base = useMemo(() => toFlow(graph), [graph]);
@@ -62,9 +62,9 @@ export function GraphCanvas({ graph }: { graph: Graph }) {
         </div>
       </div>
 
-      {/* legend */}
-      <div className="absolute right-4 top-4 z-10 flex gap-1.5">
-        {ORDER.map((t) => (
+      {/* legend — only the node types present in this graph */}
+      <div className="absolute right-4 top-4 z-10 flex flex-wrap justify-end gap-1.5">
+        {ORDER.filter((t) => graph.stats[t] > 0).map((t) => (
           <div
             key={t}
             className="glass flex items-center gap-1.5 rounded-lg px-2.5 py-1.5"

@@ -1,4 +1,13 @@
-import { Route, Boxes, Cog, Database, type LucideIcon } from 'lucide-react';
+import {
+  Route,
+  Boxes,
+  Cog,
+  Database,
+  Zap,
+  Layers,
+  Cpu,
+  type LucideIcon,
+} from 'lucide-react';
 import type { NodeType, EdgeType } from '../types';
 
 export interface NodeKind {
@@ -12,6 +21,9 @@ export const NODE_KIND: Record<NodeType, NodeKind> = {
   controller: { label: 'CONTROLLER', color: '#a78bfa', Icon: Boxes },
   service: { label: 'SERVICE', color: '#38bdf8', Icon: Cog },
   table: { label: 'TABLE', color: '#fbbf24', Icon: Database },
+  event: { label: 'EVENT', color: '#f472b6', Icon: Zap },
+  queue: { label: 'QUEUE', color: '#fb923c', Icon: Layers },
+  worker: { label: 'WORKER', color: '#a3e635', Icon: Cpu },
 };
 
 export interface EdgeKind {
@@ -24,4 +36,8 @@ export const EDGE_KIND: Record<EdgeType, EdgeKind> = {
   dependsOn: { color: '#a78bfa', animated: false },
   calls: { color: '#565d70', animated: false },
   queries: { color: '#fbbf24', animated: true },
+  emits: { color: '#f472b6', animated: true },
+  listensTo: { color: '#f472b6', animated: false },
+  enqueues: { color: '#fb923c', animated: true },
+  processes: { color: '#a3e635', animated: false },
 };

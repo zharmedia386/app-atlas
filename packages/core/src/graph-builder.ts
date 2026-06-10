@@ -1,7 +1,15 @@
 import type { Graph, GraphNode, GraphEdge, NodeType } from './types.js';
 
 const VERSION = '0.1.0';
-const NODE_TYPES: NodeType[] = ['route', 'controller', 'service', 'table'];
+const NODE_TYPES: NodeType[] = [
+  'route',
+  'controller',
+  'service',
+  'table',
+  'event',
+  'queue',
+  'worker',
+];
 
 export interface BuildInput {
   root: string;

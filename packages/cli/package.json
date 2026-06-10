@@ -1,8 +1,34 @@
 {
   "name": "appatlas",
   "version": "0.1.0",
+  "description": "Architecture observability for JS/TS backends — scan your NestJS + Prisma app into an interactive local dashboard. No AI, no API keys, 100% local.",
   "type": "module",
+  "license": "MIT",
+  "author": "M Azhar Alauddin",
+  "homepage": "https://github.com/zharmedia386/app-atlas#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zharmedia386/app-atlas.git",
+    "directory": "packages/cli"
+  },
+  "bugs": "https://github.com/zharmedia386/app-atlas/issues",
+  "keywords": [
+    "nestjs",
+    "prisma",
+    "architecture",
+    "observability",
+    "dashboard",
+    "cli",
+    "code-intelligence"
+  ],
   "bin": { "appatlas": "bin/appatlas.js" },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json && pnpm --filter @appatlas/dashboard build && node -e \"require('node:fs').cpSync('../dashboard/dist','dist/dashboard',{recursive:true})\"",
     "test": "vitest run",

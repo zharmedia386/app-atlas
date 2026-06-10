@@ -16,12 +16,16 @@ function Counter({ value }: { value: number }) {
   return <span>{n}</span>;
 }
 
-const ORDER: NodeType[] = ['route', 'controller', 'service', 'table'];
+const ORDER: NodeType[] = ['route', 'controller', 'service', 'table', 'event', 'queue', 'worker'];
+const CORE: NodeType[] = ['route', 'controller', 'service', 'table'];
 
 export function StatBar({ graph }: { graph: Graph }) {
+  // show only the categories that exist; always keep the core four for context
+  const present = ORDER.filter((t) => graph.stats[t] > 0);
+  const shown = present.length ? Array.from(new Set([...CORE, ...present])) : CORE;
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-      {ORDER.map((type, i) => {
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7">
+      {shown.map((type, i) => {
         const { label, color, Icon } = NODE_KIND[type];
         return (
           <motion.div

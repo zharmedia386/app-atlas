@@ -1,7 +1,25 @@
 {
   "name": "@appatlas/core",
   "version": "0.1.0",
+  "description": "Static-analysis engine for AppAtlas — scans NestJS + Prisma source into an architecture graph.",
   "type": "module",
+  "license": "MIT",
+  "author": "M Azhar Alauddin",
+  "homepage": "https://github.com/zharmedia386/app-atlas#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zharmedia386/app-atlas.git",
+    "directory": "packages/core"
+  },
+  "bugs": "https://github.com/zharmedia386/app-atlas/issues",
+  "keywords": [
+    "nestjs",
+    "prisma",
+    "architecture",
+    "static-analysis",
+    "ts-morph",
+    "code-intelligence"
+  ],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -10,9 +28,16 @@
       "types": "./dist/index.d.ts"
     }
   },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "ts-morph": "^24.0.0"
