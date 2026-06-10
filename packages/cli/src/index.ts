@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { runScan } from './commands/scan.js';
 import { runServe } from './commands/serve.js';
+import { runExport } from './commands/export.js';
 
 const program = new Command();
 program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.1.0');
@@ -19,6 +20,15 @@ program
   .option('-h, --host <host>', 'host', '127.0.0.1')
   .action(async (path: string, opts: { port: string; host: string }) => {
     await runServe(path, { port: Number(opts.port), host: opts.host });
+  });
+
+program
+  .command('export')
+  .argument('<format>', 'mermaid | json')
+  .argument('[path]', 'project root', '.')
+  .option('-o, --out <file>', 'write to file instead of stdout')
+  .action(async (format: string, path: string, opts: { out?: string }) => {
+    await runExport(format, path, opts);
   });
 
 program.parseAsync().catch((err: unknown) => {
