@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.appatlas/
+.DS_Store
+*.log
+.env
