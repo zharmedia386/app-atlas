@@ -42,20 +42,20 @@ function AtlasNodeImpl({ data, selected }: NodeProps<{ node: GraphNode }>) {
         >
           <Icon size={16} strokeWidth={2} />
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div
             className="font-mono text-[9px] font-medium uppercase tracking-[0.14em]"
             style={{ color }}
           >
             {label}
           </div>
-          <div className="text-[13px] font-medium leading-snug text-fg [overflow-wrap:anywhere]">
+          <div className="truncate text-[13px] font-medium leading-tight text-fg">
             {n.name}
           </div>
         </div>
       </div>
       {sub && (
-        <div className="mt-1.5 pl-1.5 font-mono text-[10px] leading-snug text-faint [overflow-wrap:anywhere]">
+        <div className="mt-1.5 truncate pl-1.5 font-mono text-[10px] text-faint">
           {sub}
         </div>
       )}

@@ -4,7 +4,7 @@ import type { Graph } from './types';
 import { EDGE_KIND } from './lib/nodeMeta';
 
 const W = 240;
-const H = 88;
+const H = 72;
 
 export function toFlow(graph: Graph): { nodes: Node[]; edges: Edge[] } {
   const g = new dagre.graphlib.Graph();
