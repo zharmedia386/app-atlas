@@ -15,7 +15,10 @@ import { DetailPanel } from './DetailPanel';
 import { NODE_KIND } from '../lib/nodeMeta';
 
 const nodeTypes = { atlas: AtlasNode };
-const ORDER: NodeType[] = ['route', 'controller', 'service', 'table', 'event', 'queue', 'worker'];
+const ORDER: NodeType[] = [
+  'route', 'controller', 'service', 'table', 'event', 'queue', 'worker',
+  'guard', 'interceptor', 'pipe', 'middleware',
+];
 
 export function GraphCanvas({ graph }: { graph: Graph }) {
   const base = useMemo(() => toFlow(graph), [graph]);

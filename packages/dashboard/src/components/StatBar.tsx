@@ -16,7 +16,10 @@ function Counter({ value }: { value: number }) {
   return <span>{n}</span>;
 }
 
-const ORDER: NodeType[] = ['route', 'controller', 'service', 'table', 'event', 'queue', 'worker'];
+const ORDER: NodeType[] = [
+  'route', 'controller', 'service', 'table', 'event', 'queue', 'worker',
+  'guard', 'interceptor', 'pipe', 'middleware',
+];
 const CORE: NodeType[] = ['route', 'controller', 'service', 'table'];
 
 export function StatBar({ graph }: { graph: Graph }) {

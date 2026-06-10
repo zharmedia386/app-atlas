@@ -9,6 +9,10 @@ const NODE_TYPES: NodeType[] = [
   'event',
   'queue',
   'worker',
+  'guard',
+  'interceptor',
+  'pipe',
+  'middleware',
 ];
 
 export interface BuildInput {

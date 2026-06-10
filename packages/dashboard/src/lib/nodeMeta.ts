@@ -6,6 +6,10 @@ import {
   Zap,
   Layers,
   Cpu,
+  ShieldCheck,
+  Radio,
+  Filter,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import type { NodeType, EdgeType } from '../types';
@@ -24,6 +28,10 @@ export const NODE_KIND: Record<NodeType, NodeKind> = {
   event: { label: 'EVENT', color: '#f472b6', Icon: Zap },
   queue: { label: 'QUEUE', color: '#fb923c', Icon: Layers },
   worker: { label: 'WORKER', color: '#a3e635', Icon: Cpu },
+  guard: { label: 'GUARD', color: '#f87171', Icon: ShieldCheck },
+  interceptor: { label: 'INTERCEPTOR', color: '#818cf8', Icon: Radio },
+  pipe: { label: 'PIPE', color: '#22d3ee', Icon: Filter },
+  middleware: { label: 'MIDDLEWARE', color: '#94a3b8', Icon: Workflow },
 };
 
 export interface EdgeKind {
@@ -40,4 +48,5 @@ export const EDGE_KIND: Record<EdgeType, EdgeKind> = {
   listensTo: { color: '#f472b6', animated: false },
   enqueues: { color: '#fb923c', animated: true },
   processes: { color: '#a3e635', animated: false },
+  uses: { color: '#94a3b8', animated: false },
 };
