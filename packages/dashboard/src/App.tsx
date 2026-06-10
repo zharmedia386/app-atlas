@@ -1,18 +1,39 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Telescope, GitBranch, Clock, AlertTriangle } from 'lucide-react';
-import type { Graph } from './types';
+import { Telescope, GitBranch, Clock, AlertTriangle, Command } from 'lucide-react';
+import type { Graph, GraphNode, NodeType } from './types';
 import { fetchGraph } from './api';
 import { StatBar } from './components/StatBar';
 import { GraphCanvas } from './components/GraphCanvas';
+import { DetailPanel } from './components/DetailPanel';
+import { Sidebar } from './components/Sidebar';
+import { ExplorerList } from './components/ExplorerList';
+import { CommandPalette } from './components/CommandPalette';
+import { ExportMenu } from './components/ExportMenu';
+
+type View = 'graph' | NodeType;
 
 export function App() {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<GraphNode | null>(null);
+  const [view, setView] = useState<View>('graph');
+  const flowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetchGraph().then(setGraph).catch((e) => setError(e.message));
+    fetchGraph().then(setGraph).catch((e: Error) => setError(e.message));
   }, []);
+
+  function handleViewChange(v: View) {
+    setView(v);
+    // Keep selected node when switching to graph, clear when switching to a list
+    if (v !== 'graph') setSelected(null);
+  }
+
+  function handleSelect(node: GraphNode) {
+    setSelected(node);
+    setView('graph');
+  }
 
   return (
     <div className="relative h-screen w-screen overflow-hidden">
@@ -21,7 +42,7 @@ export function App() {
       <div className="atlas-grain" />
 
       <div className="relative z-10 flex h-full flex-col">
-        <Header graph={graph} />
+        <Header graph={graph} view={view} containerRef={flowRef} />
 
         {error && (
           <CenterMsg icon={<AlertTriangle size={20} />} title="Could not load graph" detail={error} />
@@ -40,22 +61,59 @@ export function App() {
             >
               <StatBar graph={graph} />
             </motion.div>
-            <motion.main
+
+            {/* Main content row: sidebar + canvas/list */}
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.25, duration: 0.6 }}
-              className="glass relative mx-5 mb-5 flex-1 overflow-hidden rounded-3xl"
+              className="mx-5 mb-5 flex flex-1 gap-3 overflow-hidden"
             >
-              <GraphCanvas graph={graph} />
-            </motion.main>
+              {/* Sidebar */}
+              <Sidebar graph={graph} view={view} onViewChange={handleViewChange} />
+
+              {/* Main area */}
+              <div className="glass relative flex-1 overflow-hidden rounded-3xl">
+                {view === 'graph' ? (
+                  <GraphCanvas
+                    graph={graph}
+                    selected={selected}
+                    onSelect={setSelected}
+                    containerRef={flowRef}
+                  />
+                ) : (
+                  <ExplorerList
+                    graph={graph}
+                    type={view}
+                    onSelect={(node) => {
+                      handleSelect(node);
+                    }}
+                  />
+                )}
+
+                {/* DetailPanel overlays the main area */}
+                <DetailPanel node={selected} onClose={() => setSelected(null)} />
+              </div>
+            </motion.div>
           </>
         )}
       </div>
+
+      {/* Command palette — mounted at root so it's always available */}
+      <CommandPalette graph={graph} onSelect={handleSelect} />
     </div>
   );
 }
 
-function Header({ graph }: { graph: Graph | null }) {
+function Header({
+  graph,
+  view,
+  containerRef,
+}: {
+  graph: Graph | null;
+  view: View;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}) {
   const root = graph?.root?.split('/').slice(-2).join('/');
   const scanned =
     graph?.generatedAt && graph.generatedAt !== new Date(0).toISOString()
@@ -86,24 +144,43 @@ function Header({ graph }: { graph: Graph | null }) {
         </div>
       </div>
 
-      {graph && (
-        <div className="hidden items-center gap-5 font-mono text-[11px] text-muted md:flex">
-          {root && (
-            <span className="flex items-center gap-1.5">
-              <GitBranch size={12} className="text-faint" /> {root}
+      <div className="flex items-center gap-3">
+        {graph && (
+          <div className="hidden items-center gap-5 font-mono text-[11px] text-muted md:flex">
+            {root && (
+              <span className="flex items-center gap-1.5">
+                <GitBranch size={12} className="text-faint" /> {root}
+              </span>
+            )}
+            <span>
+              <span className="text-fg">{graph.nodes.length}</span> nodes ·{' '}
+              <span className="text-fg">{graph.edges.length}</span> edges
             </span>
-          )}
-          <span>
-            <span className="text-fg">{graph.nodes.length}</span> nodes ·{' '}
-            <span className="text-fg">{graph.edges.length}</span> edges
-          </span>
-          {scanned && (
-            <span className="flex items-center gap-1.5 text-faint">
-              <Clock size={12} /> {scanned}
-            </span>
-          )}
-        </div>
-      )}
+            {scanned && (
+              <span className="flex items-center gap-1.5 text-faint">
+                <Clock size={12} /> {scanned}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* ⌘K hint button */}
+        <button
+          onClick={() => {
+            window.dispatchEvent(
+              new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }),
+            );
+          }}
+          className="glass flex items-center gap-2 rounded-xl px-3 py-2 font-mono text-[11px] text-muted transition-colors hover:text-fg"
+          title="Open command palette (⌘K)"
+        >
+          <Command size={13} strokeWidth={2} />
+          <span className="hidden sm:inline">⌘K</span>
+        </button>
+
+        {/* Export menu */}
+        <ExportMenu containerRef={containerRef} view={view} />
+      </div>
     </motion.header>
   );
 }

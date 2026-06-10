@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync, existsSync, statSync, realpathSync } from 'node:fs';
 import { join, resolve, extname, relative, isAbsolute } from 'node:path';
+import { toMermaid } from '@appatlas/core';
 
 export interface ServerConfig {
   root: string;
@@ -43,6 +44,7 @@ export function createDashboardServer(config: ServerConfig) {
     const path = url.pathname;
     if (path === '/api/graph') return sendGraph(res, config);
     if (path === '/api/source') return sendSource(res, config, url);
+    if (path === '/api/export') return sendExport(res, config, url);
     return sendStatic(res, config, path);
   });
 }
@@ -55,6 +57,28 @@ function sendGraph(res: ServerResponse, config: ServerConfig): void {
   }
   res.writeHead(200, { 'content-type': 'application/json' });
   res.end(readFileSync(config.graphFile, 'utf8'));
+}
+
+function sendExport(res: ServerResponse, config: ServerConfig, url: URL): void {
+  if (!existsSync(config.graphFile)) {
+    res.writeHead(404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'No graph found. Run `appatlas scan` first.' }));
+    return;
+  }
+  const raw = readFileSync(config.graphFile, 'utf8');
+  const format = url.searchParams.get('format') ?? 'mermaid';
+  if (format === 'mermaid') {
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end(toMermaid(JSON.parse(raw)));
+    return;
+  }
+  if (format === 'json') {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(raw);
+    return;
+  }
+  res.writeHead(400, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ error: `unknown format: ${format}` }));
 }
 
 function sendSource(res: ServerResponse, config: ServerConfig, url: URL): void {
