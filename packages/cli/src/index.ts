@@ -21,4 +21,7 @@ program
     await runServe(path, { port: Number(opts.port), host: opts.host });
   });
 
-program.parseAsync();
+program.parseAsync().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});

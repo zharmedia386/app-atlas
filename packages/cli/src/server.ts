@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, realpathSync } from 'node:fs';
 import { join, resolve, extname, relative, isAbsolute } from 'node:path';
 
 export interface ServerConfig {
@@ -52,8 +52,11 @@ function sendSource(res: ServerResponse, config: ServerConfig, url: URL): void {
   const line = Number(url.searchParams.get('line') ?? '0');
   try {
     const abs = resolveSafeSource(config.root, file);
-    if (!existsSync(abs)) throw new Error('not found');
-    const lines = readFileSync(abs, 'utf8').split('\n');
+    // re-verify the real (symlink-resolved) path stays inside root, else a symlink
+    // planted in the project could leak files outside it
+    const real = realpathSync(abs);
+    if (relative(config.root, real).startsWith('..')) throw new Error('path outside root');
+    const lines = readFileSync(real, 'utf8').split('\n');
     const from = Math.max(0, line - 6);
     const to = Math.min(lines.length, line + 5);
     res.writeHead(200, { 'content-type': 'application/json' });
