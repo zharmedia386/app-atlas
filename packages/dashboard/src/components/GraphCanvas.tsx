@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type RefObject, type Ref } from 'react';
 import ReactFlow, {
   Background,
   BackgroundVariant,
@@ -11,7 +11,6 @@ import { Search } from 'lucide-react';
 import type { Graph, GraphNode, NodeType } from '../types';
 import { toFlow } from '../layout';
 import { AtlasNode } from './CustomNode';
-import { DetailPanel } from './DetailPanel';
 import { NODE_KIND } from '../lib/nodeMeta';
 
 const nodeTypes = { atlas: AtlasNode };
@@ -20,30 +19,42 @@ const ORDER: NodeType[] = [
   'guard', 'interceptor', 'pipe', 'middleware',
 ];
 
-export function GraphCanvas({ graph }: { graph: Graph }) {
+interface GraphCanvasProps {
+  graph: Graph;
+  selected: GraphNode | null;
+  onSelect: (node: GraphNode | null) => void;
+  containerRef: RefObject<HTMLDivElement | null> | Ref<HTMLDivElement>;
+}
+
+export function GraphCanvas({ graph, selected, onSelect, containerRef }: GraphCanvasProps) {
   const base = useMemo(() => toFlow(graph), [graph]);
-  const [selected, setSelected] = useState<GraphNode | null>(null);
   const [query, setQuery] = useState('');
 
   const { nodes, edges } = useMemo(() => {
-    if (!query.trim()) return base;
+    const withSelected = base.nodes.map((n) => ({
+      ...n,
+      selected: selected?.id === n.id,
+    }));
+
+    if (!query.trim()) return { nodes: withSelected, edges: base.edges };
+
     const q = query.toLowerCase();
     const visible = new Set(
-      base.nodes
+      withSelected
         .filter((n) => (n.data.node as GraphNode).name.toLowerCase().includes(q))
         .map((n) => n.id),
     );
     return {
-      nodes: base.nodes.map((n) => ({ ...n, hidden: !visible.has(n.id) })),
+      nodes: withSelected.map((n) => ({ ...n, hidden: !visible.has(n.id) })),
       edges: base.edges.map((e) => ({
         ...e,
         hidden: !visible.has(e.source) || !visible.has(e.target),
       })),
     };
-  }, [base, query]);
+  }, [base, query, selected]);
 
   return (
-    <div className="relative h-full w-full">
+    <div ref={containerRef as Ref<HTMLDivElement>} className="relative h-full w-full">
       {/* search */}
       <div className="absolute left-4 top-4 z-10">
         <div className="glass flex items-center gap-2 rounded-xl px-3 py-2 shadow-lg">
@@ -92,8 +103,8 @@ export function GraphCanvas({ graph }: { graph: Graph }) {
         minZoom={0.2}
         maxZoom={2}
         proOptions={{ hideAttribution: true }}
-        onNodeClick={(_, n: Node) => setSelected(n.data.node as GraphNode)}
-        onPaneClick={() => setSelected(null)}
+        onNodeClick={(_, n: Node) => onSelect(n.data.node as GraphNode)}
+        onPaneClick={() => onSelect(null)}
       >
         <Background variant={BackgroundVariant.Dots} gap={26} size={1} color="#ffffff14" />
         <Controls showInteractive={false} />
@@ -105,8 +116,6 @@ export function GraphCanvas({ graph }: { graph: Graph }) {
           nodeStrokeWidth={0}
         />
       </ReactFlow>
-
-      <DetailPanel node={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

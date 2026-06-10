@@ -1,0 +1,114 @@
+import { Network } from 'lucide-react';
+import type { Graph, NodeType } from '../types';
+import { NODE_KIND } from '../lib/nodeMeta';
+import { cn } from '../lib/utils';
+
+type View = 'graph' | NodeType;
+
+const NODE_ORDER: NodeType[] = [
+  'route', 'controller', 'service', 'table', 'event', 'queue', 'worker',
+  'guard', 'interceptor', 'pipe', 'middleware',
+];
+
+// Pluralize the title-cased label, e.g. "ROUTE" → "Routes"
+function pluralize(label: string): string {
+  const word = label.charAt(0).toUpperCase() + label.slice(1).toLowerCase();
+  if (word.endsWith('ware')) return word + 's'; // middleware → middlewares
+  if (word.endsWith('s')) return word; // already plural
+  return word + 's';
+}
+
+interface SidebarProps {
+  graph: Graph;
+  view: View;
+  onViewChange: (v: View) => void;
+}
+
+export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
+  const activeTypes = NODE_ORDER.filter((t) => graph.stats[t] > 0);
+
+  return (
+    <nav className="glass flex w-[200px] shrink-0 flex-col gap-0.5 overflow-y-auto rounded-3xl p-2">
+      {/* Graph view item */}
+      <SidebarItem
+        label="Graph"
+        icon={<Network size={15} strokeWidth={2} />}
+        color="#2dd4bf"
+        isActive={view === 'graph'}
+        onClick={() => onViewChange('graph')}
+      />
+
+      {activeTypes.length > 0 && (
+        <div className="mx-2 my-1.5 border-t border-line" />
+      )}
+
+      {activeTypes.map((type) => {
+        const { label, color, Icon } = NODE_KIND[type];
+        const count = graph.stats[type];
+        return (
+          <SidebarItem
+            key={type}
+            label={pluralize(label)}
+            icon={<Icon size={15} strokeWidth={2} />}
+            color={color}
+            count={count}
+            isActive={view === type}
+            onClick={() => onViewChange(type)}
+          />
+        );
+      })}
+    </nav>
+  );
+}
+
+interface SidebarItemProps {
+  label: string;
+  icon: React.ReactNode;
+  color: string;
+  count?: number;
+  isActive: boolean;
+  onClick: () => void;
+}
+
+function SidebarItem({ label, icon, color, count, isActive, onClick }: SidebarItemProps) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        'group relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left',
+        'transition-all duration-150',
+        isActive
+          ? 'bg-white/[0.07] text-fg'
+          : 'text-muted hover:bg-white/[0.04] hover:text-fg',
+      )}
+    >
+      {/* left accent bar for active state */}
+      {isActive && (
+        <span
+          className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full"
+          style={{ background: color, boxShadow: `0 0 8px ${color}88` }}
+        />
+      )}
+
+      <span
+        className="grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors"
+        style={isActive ? { color } : { color: 'inherit' }}
+      >
+        {icon}
+      </span>
+
+      <span className="flex-1 text-[13px] font-medium leading-none">{label}</span>
+
+      {count !== undefined && (
+        <span
+          className={cn(
+            'rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums',
+            isActive ? 'bg-white/10 text-fg' : 'bg-white/5 text-faint',
+          )}
+        >
+          {count}
+        </span>
+      )}
+    </button>
+  );
+}
