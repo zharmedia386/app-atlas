@@ -11,16 +11,18 @@ dashboard. **No AI, no API keys, 100% local.**
 
 ## What it discovers
 
-NestJS + Prisma today:
-
 | Category | Detected from |
 | --- | --- |
-| **Routes** | `@Get/@Post/@Put/@Patch/@Delete` on controllers |
+| **Routes** | NestJS `@Get/@Post/…`, Express/Fastify/Hono route calls, Next.js App + Pages API routes |
 | **Controllers / Services** | `@Controller` / `@Injectable` |
 | **Dependencies** | constructor injection (`dependsOn`) |
-| **Tables / Queries** | `prisma/schema.prisma` models + `prisma.<model>.<method>()` calls |
+| **Tables / Queries** | Prisma schema + calls, TypeORM `@Entity` + repositories, Sequelize `@Table`, Drizzle `pgTable` |
 | **Events** | `emitter.emit('x')` + `@OnEvent('x')` handlers (`emits` / `listensTo`) |
 | **Jobs / Queues** | `@Processor('q')` workers + `@InjectQueue('q')` producers (`processes` / `enqueues`) |
+| **Request lifecycle** | guards / interceptors / pipes / middleware + `@UseGuards`/`@UseInterceptors`/`@UsePipes` (`uses`) |
+
+**Frameworks:** NestJS, Express, Fastify, Hono, Next.js API routes.
+**ORMs:** Prisma, TypeORM, Sequelize, Drizzle.
 
 ## Quick start
 
@@ -71,14 +73,25 @@ CI runs build + tests on every push/PR. To publish to npm, add an `NPM_TOKEN`
 repo secret and push a `v*` tag — `.github/workflows/release.yml` publishes
 `@appatlas/core` and `appatlas`.
 
+## Dashboard
+
+- Interactive React Flow graph (dagre layout, smoothstep edges, search, minimap)
+- Explorer sidebar — per-category lists (routes, services, tables, events, …)
+- ⌘K command palette — jump to any node
+- Export — Mermaid / JSON (CLI `appatlas export`), PNG / SVG (dashboard)
+- Click any node → source preview at `file:line`
+
 ## Roadmap
 
 - ✅ NestJS + Prisma · routes/controllers/services/DI/tables/queries
 - ✅ Events + jobs/queues discovery
-- ⏳ Middleware / guards / interceptors / pipes
-- ⏳ Express + Fastify adapters
-- ⏳ Exports (Mermaid / PNG / SVG), explorer pages, global search
-- ⏳ Other ORMs (Sequelize / TypeORM / Drizzle), Hono, Next API routes
+- ✅ Middleware / guards / interceptors / pipes
+- ✅ Express + Fastify + Hono + Next.js API routes
+- ✅ TypeORM / Sequelize / Drizzle ORMs
+- ✅ Exports (Mermaid / JSON / PNG / SVG), explorer pages, command palette
+- ⏳ Runtime tracing / OpenTelemetry (live request visualization)
+- ⏳ Multi-language (Python / Go / Java / PHP / .NET)
+- ⏳ AI explanations + MCP export (editor integration)
 
 ## License
 
