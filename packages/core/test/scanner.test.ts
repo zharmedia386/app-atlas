@@ -13,4 +13,9 @@ describe('createProject', () => {
     expect(paths).toContain('users.controller.ts');
     expect(paths).toContain('users.service.ts');
   });
+  it('excludes .d.ts declaration files', () => {
+    const project = createProject(root);
+    const paths = project.getSourceFiles().map((f) => f.getBaseName());
+    expect(paths).not.toContain('generated.d.ts');
+  });
 });

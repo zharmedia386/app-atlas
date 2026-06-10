@@ -34,6 +34,10 @@ export function createProject(root: string, options: ScannerOptions = {}): Proje
 }
 
 function matchGlobSuffix(filePath: string, glob: string): boolean {
+  // filename extension pattern (e.g. **/*.d.ts) — match by extension, since the
+  // segment-substring check below can never match a trailing extension
+  const extMatch = glob.match(/\*\.([\w.]+)$/);
+  if (extMatch) return filePath.endsWith('.' + extMatch[1]);
   const needle = glob.replace(/\*\*/g, '').replace(/\*/g, '').replace(/\/\//g, '/');
   return needle.length > 1 && filePath.includes(needle.replace(/\/$/, ''));
 }

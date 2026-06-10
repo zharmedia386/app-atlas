@@ -50,21 +50,32 @@ function sendGraph(res: ServerResponse, config: ServerConfig): void {
 function sendSource(res: ServerResponse, config: ServerConfig, url: URL): void {
   const file = url.searchParams.get('file') ?? '';
   const line = Number(url.searchParams.get('line') ?? '0');
+  let abs: string;
   try {
-    const abs = resolveSafeSource(config.root, file);
-    // re-verify the real (symlink-resolved) path stays inside root, else a symlink
-    // planted in the project could leak files outside it
-    const real = realpathSync(abs);
-    if (relative(config.root, real).startsWith('..')) throw new Error('path outside root');
-    const lines = readFileSync(real, 'utf8').split('\n');
-    const from = Math.max(0, line - 6);
-    const to = Math.min(lines.length, line + 5);
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ file, from: from + 1, snippet: lines.slice(from, to).join('\n') }));
+    abs = resolveSafeSource(config.root, file);
   } catch {
     res.writeHead(400, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: 'invalid source request' }));
+    return;
   }
+  if (!existsSync(abs)) {
+    res.writeHead(404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'source file not found' }));
+    return;
+  }
+  // re-verify the real (symlink-resolved) path stays inside root, else a symlink
+  // planted in the project could leak files outside it
+  const real = realpathSync(abs);
+  if (relative(config.root, real).startsWith('..')) {
+    res.writeHead(400, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'invalid source request' }));
+    return;
+  }
+  const lines = readFileSync(real, 'utf8').split('\n');
+  const from = Math.max(0, line - 6);
+  const to = Math.min(lines.length, line + 5);
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ file, from: from + 1, snippet: lines.slice(from, to).join('\n') }));
 }
 
 function sendStatic(res: ServerResponse, config: ServerConfig, path: string): void {
