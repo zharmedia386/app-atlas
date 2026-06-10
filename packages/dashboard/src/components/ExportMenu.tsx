@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Download, Image, FileImage, FileCode } from 'lucide-react';
-import { toPng, toSvg } from 'html-to-image';
 import { fetchExport } from '../api';
 import type { NodeType } from '../types';
 import { cn } from '../lib/utils';
@@ -71,6 +70,7 @@ export function ExportMenu({ containerRef, view }: ExportMenuProps) {
   async function downloadPng() {
     if (!containerRef.current) return;
     setOpen(false);
+    const { toPng } = await import('html-to-image'); // deferred — keeps it out of the initial bundle
     const dataUrl = await toPng(containerRef.current, { backgroundColor: '#07080c' });
     triggerDownload(dataUrl, 'appatlas-graph.png');
   }
@@ -78,6 +78,7 @@ export function ExportMenu({ containerRef, view }: ExportMenuProps) {
   async function downloadSvg() {
     if (!containerRef.current) return;
     setOpen(false);
+    const { toSvg } = await import('html-to-image');
     const dataUrl = await toSvg(containerRef.current, { backgroundColor: '#07080c' });
     triggerDownload(dataUrl, 'appatlas-graph.svg');
   }

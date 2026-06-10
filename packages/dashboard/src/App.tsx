@@ -22,6 +22,12 @@ export function App() {
 
   useEffect(() => {
     fetchGraph().then(setGraph).catch((e: Error) => setError(e.message));
+    // live reload: server pushes on graph.json change (`appatlas watch`)
+    const events = new EventSource('/api/events');
+    events.onmessage = () => {
+      fetchGraph().then(setGraph).catch(() => {});
+    };
+    return () => events.close();
   }, []);
 
   function handleViewChange(v: View) {
