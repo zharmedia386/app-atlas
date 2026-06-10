@@ -1,15 +1,14 @@
 import dagre from '@dagrejs/dagre';
-import type { Node, Edge } from 'reactflow';
+import { MarkerType, type Node, type Edge } from 'reactflow';
 import type { Graph } from './types';
+import { EDGE_KIND } from './lib/nodeMeta';
 
-const COLORS: Record<string, string> = {
-  route: '#2563eb', controller: '#7c3aed', service: '#059669', table: '#d97706',
-};
-const W = 180, H = 44;
+const W = 224;
+const H = 70;
 
 export function toFlow(graph: Graph): { nodes: Node[]; edges: Edge[] } {
   const g = new dagre.graphlib.Graph();
-  g.setGraph({ rankdir: 'LR', nodesep: 40, ranksep: 80 });
+  g.setGraph({ rankdir: 'LR', nodesep: 36, ranksep: 110, marginx: 40, marginy: 40 });
   g.setDefaultEdgeLabel(() => ({}));
 
   for (const n of graph.nodes) g.setNode(n.id, { width: W, height: H });
@@ -20,16 +19,27 @@ export function toFlow(graph: Graph): { nodes: Node[]; edges: Edge[] } {
     const p = g.node(n.id);
     return {
       id: n.id,
+      type: 'atlas',
       position: { x: p.x - W / 2, y: p.y - H / 2 },
-      data: { label: n.name, raw: n },
-      style: {
-        width: W, borderRadius: 8, padding: 6, fontSize: 12, color: '#fff',
-        background: COLORS[n.type] ?? '#555', border: 'none',
-      },
+      data: { node: n },
+      width: W,
+      height: H,
     };
   });
-  const edges: Edge[] = graph.edges.map((e) => ({
-    id: e.id, source: e.source, target: e.target, label: e.relation, animated: e.relation === 'queries',
-  }));
+
+  const edges: Edge[] = graph.edges.map((e) => {
+    const kind = EDGE_KIND[e.relation];
+    return {
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      type: 'smoothstep',
+      label: e.relation,
+      animated: kind.animated,
+      style: { stroke: kind.color, strokeOpacity: 0.55 },
+      markerEnd: { type: MarkerType.ArrowClosed, color: kind.color, width: 16, height: 16 },
+    };
+  });
+
   return { nodes, edges };
 }

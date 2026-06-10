@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #07080c;
+  --color-ink-2: #0b0d13;
+  --color-surface: #11131b;
+  --color-line: rgba(255, 255, 255, 0.07);
+  --color-line-strong: rgba(255, 255, 255, 0.14);
+  --color-fg: #e7e9f0;
+  --color-muted: #868c9e;
+  --color-faint: #565d70;
+
+  --color-route: #2dd4bf;
+  --color-controller: #a78bfa;
+  --color-service: #38bdf8;
+  --color-table: #fbbf24;
+
+  --font-display: 'Clash Display', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Satoshi', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+  body {
+    background-color: var(--color-ink);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-route) 35%, transparent);
+    color: #fff;
+  }
+  /* slim scrollbars */
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border-radius: 99px;
+  }
+  *::-webkit-scrollbar-track { background: transparent; }
+}
+
+/* ── atmosphere ─────────────────────────────────────────── */
+.atlas-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 600px at 78% -10%, rgba(45, 212, 191, 0.10), transparent 60%),
+    radial-gradient(700px 500px at 8% 8%, rgba(167, 139, 250, 0.10), transparent 55%),
+    linear-gradient(180deg, #07080c 0%, #090b11 100%);
+}
+.atlas-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 100% 80% at 50% 0%, #000 40%, transparent 100%);
+}
+.atlas-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+}
+
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--color-line);
+}
+
+/* ── React Flow theming ─────────────────────────────────── */
+.react-flow { background: transparent; }
+.react-flow__attribution { display: none; }
+.react-flow__edge-path { stroke-width: 1.6; }
+.react-flow__edge.animated .react-flow__edge-path {
+  stroke-dasharray: 5 5;
+  animation: dashflow 0.7s linear infinite;
+}
+@keyframes dashflow { to { stroke-dashoffset: -10; } }
+.react-flow__edge-text {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--color-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.react-flow__edge-textbg { fill: var(--color-ink); }
+.react-flow__handle {
+  width: 5px; height: 5px;
+  background: var(--color-faint);
+  border: none;
+  opacity: 0;
+}
+.react-flow__controls {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--color-line);
+}
+.react-flow__controls-button {
+  background: rgba(17, 19, 27, 0.9);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-muted);
+}
+.react-flow__controls-button:hover { background: rgba(30, 33, 44, 0.95); }
+.react-flow__controls-button svg { fill: currentColor; }
+.react-flow__minimap {
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: rgba(11, 13, 19, 0.7) !important;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
