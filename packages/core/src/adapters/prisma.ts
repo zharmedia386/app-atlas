@@ -1,0 +1,58 @@
+import { type Project, SyntaxKind } from 'ts-morph';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Adapter } from './adapter.js';
+import type { DiscoverResult, GraphNode, GraphEdge } from '../types.js';
+import { nodeId, edgeId } from '../ids.js';
+
+export class PrismaAdapter implements Adapter {
+  name = 'prisma';
+  constructor(private readonly root: string) {}
+
+  discover(project: Project): DiscoverResult {
+    const nodes: GraphNode[] = [];
+    const edges: GraphEdge[] = [];
+
+    const models = this.readModels(); // lowercased model name -> original name
+    const tableIdByModelLower = new Map<string, string>();
+    for (const [lower, original] of models) {
+      const id = nodeId('table', original);
+      nodes.push({ id, type: 'table', name: original, meta: { model: original } });
+      tableIdByModelLower.set(lower, id);
+    }
+
+    for (const cls of project.getSourceFiles().flatMap((f) => f.getClasses())) {
+      const name = cls.getName();
+      if (!name || !cls.getDecorator('Injectable')) continue;
+      const serviceId = nodeId('service', name);
+
+      for (const call of cls.getDescendantsOfKind(SyntaxKind.CallExpression)) {
+        const expr = call.getExpression();
+        if (!expr.isKind(SyntaxKind.PropertyAccessExpression)) continue;
+        // shape: <something>.<model>.<method>(...)
+        const modelAccess = expr.getExpression();
+        if (!modelAccess.isKind(SyntaxKind.PropertyAccessExpression)) continue;
+        const modelName = modelAccess.getName().toLowerCase();
+        const tableId = tableIdByModelLower.get(modelName);
+        if (!tableId) continue;
+        edges.push({
+          id: edgeId('queries', serviceId, tableId),
+          source: serviceId, target: tableId, relation: 'queries',
+        });
+      }
+    }
+
+    return { nodes, edges };
+  }
+
+  private readModels(): Map<string, string> {
+    const out = new Map<string, string>();
+    const schemaPath = join(this.root, 'prisma/schema.prisma');
+    if (!existsSync(schemaPath)) return out;
+    const text = readFileSync(schemaPath, 'utf8');
+    const re = /^\s*model\s+(\w+)\s*\{/gm;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) out.set(m[1].toLowerCase(), m[1]);
+    return out;
+  }
+}
