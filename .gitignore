@@ -4,3 +4,6 @@ dist/
 .DS_Store
 *.log
 .env
+
+# local scratch apps used to test scans across frameworks/languages
+sample/
