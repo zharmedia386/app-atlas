@@ -6,6 +6,11 @@ import { JobsAdapter } from './adapters/jobs.js';
 import { NestLifecycleAdapter } from './adapters/nest-lifecycle.js';
 import { ExpressAdapter } from './adapters/express.js';
 import { FastifyAdapter } from './adapters/fastify.js';
+import { HonoAdapter } from './adapters/hono.js';
+import { NextApiAdapter } from './adapters/next.js';
+import { TypeOrmAdapter } from './adapters/typeorm.js';
+import { SequelizeAdapter } from './adapters/sequelize.js';
+import { DrizzleAdapter } from './adapters/drizzle.js';
 import { buildGraph } from './graph-builder.js';
 import type { Adapter } from './adapters/adapter.js';
 import type { Graph } from './types.js';
@@ -22,8 +27,15 @@ export function scan(root: string, options: ScanOptions = {}): Graph {
     new EventsAdapter(root),
     new JobsAdapter(root),
     new NestLifecycleAdapter(root),
+    // Hono before Express: both match `.get('/x', handler)` shorthand, so the
+    // Hono-specific adapter claims (and correctly labels) Hono-app routes first.
+    new HonoAdapter(root),
     new ExpressAdapter(root),
     new FastifyAdapter(root),
+    new NextApiAdapter(root),
+    new TypeOrmAdapter(root),
+    new SequelizeAdapter(root),
+    new DrizzleAdapter(root),
   ];
 
   const results = adapters.map((a) => a.discover(project));
