@@ -4,7 +4,7 @@
   "type": "module",
   "bin": { "appatlas": "bin/appatlas.js" },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && pnpm --filter @appatlas/dashboard build && node -e \"require('node:fs').cpSync('../dashboard/dist','dist/dashboard',{recursive:true})\"",
     "test": "vitest run",
     "dev": "tsx src/index.ts"
   },
