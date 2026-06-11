@@ -6,6 +6,8 @@ import { runExport } from './commands/export.js';
 import { runMcp } from './commands/mcp.js';
 import { runHealth } from './commands/health.js';
 import { runDiff } from './commands/diff.js';
+import { runContext } from './commands/context.js';
+import { runRules } from './commands/rules.js';
 
 const program = new Command();
 program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.6.0');
@@ -68,6 +70,23 @@ program
   .description('Compare current working tree against a git ref and report added/removed/changed nodes & edges')
   .action(async (path: string, opts: { base: string; json?: boolean }) => {
     await runDiff(path, opts);
+  });
+
+program
+  .command('context')
+  .argument('[path]', 'project root to scan', '.')
+  .description('Print a deterministic Markdown architecture context for AI assistants')
+  .action(async (path: string) => {
+    await runContext(path);
+  });
+
+program
+  .command('rules')
+  .argument('[path]', 'project root to scan', '.')
+  .description('Write architecture context into AI rules files (CLAUDE.md, .cursor/rules, etc.)')
+  .option('-t, --target <target>', 'target: claude | cursor | copilot | windsurf | agents | all', 'all')
+  .action(async (path: string, opts: { target: string }) => {
+    await runRules(path, opts);
   });
 
 program.parseAsync().catch((err: unknown) => {

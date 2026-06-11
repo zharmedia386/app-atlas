@@ -107,7 +107,7 @@ repo secret and push a `v*` tag — `.github/workflows/release.yml` publishes
 
 `appatlas mcp [path]` starts a **stdio MCP server** that exposes the scanned architecture graph to AI agents such as Claude (Cursor, Claude Desktop, Claude Code).
 
-The server scans the project fresh on startup (no prior `appatlas scan` required) and makes the entire graph queryable via 9 tools:
+The server scans the project fresh on startup (no prior `appatlas scan` required) and makes the entire graph queryable via 10 tools:
 
 | Tool | Description |
 |---|---|
@@ -120,6 +120,7 @@ The server scans the project fresh on startup (no prior `appatlas scan` required
 | `get_subsystems` | Structured subsystems (connected components): name, nodeIds, counts, edgeCount |
 | `trace_route` | BFS from a route node — returns every step (from/relation/to) and reachable nodes |
 | `get_health` | Full code-health report: cyclomatic complexity hotspots, god files, orphan nodes, N+1 hints |
+| `get_context` | Deterministic Markdown architecture context — overview, subsystems, routes, data, health. Paste directly into AI system prompts. |
 
 ### Prompts
 
@@ -148,6 +149,41 @@ Add this to your Claude / Cursor MCP config (e.g. `claude_desktop_config.json` o
 ```
 
 After connecting, the AI can ask questions like *"which services query the User table?"* or *"show me the source for UsersController"* directly against your live codebase graph.
+
+## AI rules
+
+AppAtlas can generate a **deterministic Markdown architecture context** from the graph and inject it into your AI assistant's rules files — so every conversation already knows your project's routes, services, tables, and health hotspots.
+
+### `appatlas context [path]`
+
+Prints the Markdown context to stdout. Pipe it anywhere:
+
+```bash
+appatlas context .
+appatlas context . > context.md
+appatlas context . | pbcopy   # copy to clipboard (macOS)
+```
+
+### `appatlas rules [path] [--target <target>]`
+
+Writes (or updates) the context into standard AI rules files inside the scanned project. If a file already contains an `<!-- BEGIN APPATLAS -->…<!-- END APPATLAS -->` block it is replaced in-place; otherwise the block is appended.
+
+| `--target` | File written |
+|---|---|
+| `claude` | `CLAUDE.md` |
+| `cursor` | `.cursor/rules/appatlas.mdc` |
+| `copilot` | `.github/copilot-instructions.md` |
+| `windsurf` | `.windsurf/rules/appatlas.md` |
+| `agents` | `AGENTS.md` |
+| `all` _(default)_ | All of the above |
+
+```bash
+appatlas rules .                   # write all targets
+appatlas rules . --target claude   # CLAUDE.md only
+appatlas rules . --target cursor   # .cursor/rules/appatlas.mdc only
+```
+
+Re-run after any structural change to keep rules files in sync. The context is deterministic (no timestamps, stable sort) so the diff is clean and committable.
 
 ## Roadmap
 
