@@ -1,17 +1,18 @@
 name: Release
 
-# Publishes @appatlas/core and appatlas to npm when a v* tag is pushed.
-# Requires repo secret NPM_TOKEN (an npm automation token).
+# On a v* tag: publish @appatlas/core + appatlas to npm (idempotent — skips
+# versions already on the registry) and create a GitHub Release with notes.
+# Requires repo secret NPM_TOKEN (an npm automation token). GITHUB_TOKEN is built-in.
 on:
   push:
     tags:
       - 'v*'
 
 jobs:
-  publish:
+  release:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # needed to create the GitHub Release
     steps:
       - uses: actions/checkout@v4
 
@@ -33,12 +34,29 @@ jobs:
       - name: Test
         run: pnpm -r test
 
-      - name: Publish @appatlas/core
-        run: pnpm --filter @appatlas/core publish --no-git-checks --access public
+      - name: Publish @appatlas/core (skip if already published)
+        run: |
+          VERSION=$(node -p "require('./packages/core/package.json').version")
+          if npm view "@appatlas/core@$VERSION" version >/dev/null 2>&1; then
+            echo "@appatlas/core@$VERSION already published — skipping"
+          else
+            pnpm --filter @appatlas/core publish --no-git-checks --access public
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Publish appatlas
-        run: pnpm --filter appatlas publish --no-git-checks --access public
+      - name: Publish appatlas (skip if already published)
+        run: |
+          VERSION=$(node -p "require('./packages/cli/package.json').version")
+          if npm view "appatlas@$VERSION" version >/dev/null 2>&1; then
+            echo "appatlas@$VERSION already published — skipping"
+          else
+            pnpm --filter appatlas publish --no-git-checks --access public
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
