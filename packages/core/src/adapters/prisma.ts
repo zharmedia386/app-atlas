@@ -1,9 +1,8 @@
 import { type Project, SyntaxKind } from 'ts-morph';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Adapter } from './adapter.js';
 import type { DiscoverResult, GraphNode, GraphEdge } from '../types.js';
 import { nodeId, edgeId } from '../ids.js';
+import { readPrismaModels } from './prisma-schema.js';
 
 export class PrismaAdapter implements Adapter {
   name = 'prisma';
@@ -13,7 +12,7 @@ export class PrismaAdapter implements Adapter {
     const nodes: GraphNode[] = [];
     const edges: GraphEdge[] = [];
 
-    const models = this.readModels(); // lowercased model name -> original name
+    const models = readPrismaModels(this.root); // lowercased model name -> original name
     const tableIdByModelLower = new Map<string, string>();
     for (const [lower, original] of models) {
       const id = nodeId('table', original);
@@ -51,26 +50,4 @@ export class PrismaAdapter implements Adapter {
 
     return { nodes, edges };
   }
-
-  private readModels(): Map<string, string> {
-    const out = new Map<string, string>();
-    const prismaDir = join(this.root, 'prisma');
-    if (!existsSync(prismaDir)) return out;
-    // Prisma supports a single schema.prisma OR a `prisma/` folder of .prisma
-    // files (multi-file schema). Scan every .prisma file so folder-based schemas
-    // (models split into prisma/models/*.prisma) are picked up.
-    for (const file of prismaFiles(prismaDir)) {
-      const text = readFileSync(file, 'utf8');
-      const re = /^\s*model\s+(\w+)\s*\{/gm;
-      let m: RegExpExecArray | null;
-      while ((m = re.exec(text)) !== null) out.set(m[1].toLowerCase(), m[1]);
-    }
-    return out;
-  }
-}
-
-function prismaFiles(dir: string): string[] {
-  return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.prisma'))
-    .map((entry) => join(entry.parentPath, entry.name));
 }
