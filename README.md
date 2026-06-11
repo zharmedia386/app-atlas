@@ -1,6 +1,8 @@
 # AppAtlas
 
 [![CI](https://github.com/zharmedia386/app-atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/zharmedia386/app-atlas/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/appatlas.svg)](https://www.npmjs.com/package/appatlas)
+[![npm downloads](https://img.shields.io/npm/dm/appatlas.svg)](https://www.npmjs.com/package/appatlas)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 Architecture observability for JavaScript/TypeScript backends. Scans your code,
@@ -24,17 +26,27 @@ dashboard. **No AI, no API keys, 100% local.**
 **Frameworks:** NestJS, Express, Fastify, Hono, Next.js API routes.
 **ORMs:** Prisma, TypeORM, Sequelize, Drizzle.
 
+## Install
+
+```bash
+npm i -g appatlas      # or: npx appatlas <command>
+```
+
 ## Quick start
 
 ```bash
-pnpm install
-pnpm -r build
-node packages/cli/bin/appatlas.js scan path/to/your/nest-app
-node packages/cli/bin/appatlas.js serve path/to/your/nest-app
+npx appatlas scan  path/to/your/app
+npx appatlas serve path/to/your/app
 # open http://127.0.0.1:3000/_appatlas
 ```
 
-Once published: `npx appatlas scan . && npx appatlas serve .`
+From a clone of this repo:
+
+```bash
+pnpm install && pnpm -r build
+node packages/cli/bin/appatlas.js scan  path/to/your/app
+node packages/cli/bin/appatlas.js serve path/to/your/app
+```
 
 ## Commands
 
