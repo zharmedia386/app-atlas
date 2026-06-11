@@ -4,7 +4,7 @@ import type { Graph } from '../src/types.js';
 
 // Small in-memory graph: route → controller → service → table
 const graph: Graph = {
-  version: '0.5.0',
+  version: '0.6.0',
   generatedAt: '2026-01-01T00:00:00.000Z',
   root: '/app',
   nodes: [
@@ -28,7 +28,7 @@ const graph: Graph = {
 describe('overview', () => {
   it('returns correct version, root, generatedAt', () => {
     const result = overview(graph);
-    expect(result.version).toBe('0.5.0');
+    expect(result.version).toBe('0.6.0');
     expect(result.root).toBe('/app');
     expect(result.generatedAt).toBe('2026-01-01T00:00:00.000Z');
   });

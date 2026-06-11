@@ -8,7 +8,7 @@ import { runHealth } from './commands/health.js';
 import { runDiff } from './commands/diff.js';
 
 const program = new Command();
-program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.5.0');
+program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.6.0');
 
 program
   .command('scan')
