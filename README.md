@@ -11,6 +11,8 @@ dashboard. **No AI, no API keys, 100% local.**
 
 > Swagger answers *"what APIs exist?"* — AppAtlas answers *"how does this app actually work?"*
 
+![AppAtlas dashboard](./docs/images/dashboard.png)
+
 ## What it discovers
 
 | Category | Detected from |
@@ -96,6 +98,10 @@ repo secret and push a `v*` tag — `.github/workflows/release.yml` publishes
 - ⌘K command palette — jump to any node
 - Export — Mermaid / JSON (CLI `appatlas export`), PNG / SVG (dashboard)
 - Click any node → source preview at `file:line`
+
+| ⌘K command palette | Node detail + source |
+|---|---|
+| ![Command palette](./docs/images/command-palette.png) | ![Detail panel](./docs/images/detail-panel.png) |
 
 ## MCP (AI agents)
 
