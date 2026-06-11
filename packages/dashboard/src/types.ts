@@ -1,4 +1,47 @@
-// Keep in sync with packages/core/src/types.ts
+// Keep in sync with packages/core/src/types.ts and packages/core/src/health.ts
+
+// ---- Health report types (mirrored from core/src/health.ts) ----------------
+
+export interface HotspotEntry {
+  file: string;
+  line: number;
+  name: string;
+  complexity: number;
+}
+
+export interface GodFileEntry {
+  file: string;
+  loc: number;
+  functions: number;
+}
+
+export interface NPlusOneEntry {
+  file: string;
+  line: number;
+  detail: string;
+}
+
+export interface HealthSummary {
+  fileCount: number;
+  functionCount: number;
+  avgComplexity: number;
+  maxComplexity: number;
+  hotspotCount: number;
+  godFileCount: number;
+  orphanCount: number;
+  nPlusOneCount: number;
+}
+
+export interface HealthReport {
+  hotspots: HotspotEntry[];
+  godFiles: GodFileEntry[];
+  orphans: string[];
+  nPlusOne: NPlusOneEntry[];
+  summary: HealthSummary;
+}
+
+// ---- Node/edge types -------------------------------------------------------
+
 export type NodeType =
   | 'route'
   | 'controller'
@@ -33,5 +76,6 @@ export interface Graph {
   version: string; generatedAt: string; root: string;
   nodes: GraphNode[]; edges: GraphEdge[];
   stats: Record<NodeType, number>;
+  health?: HealthReport;
 }
 export interface SourceSnippet { file: string; from: number; snippet: string; }

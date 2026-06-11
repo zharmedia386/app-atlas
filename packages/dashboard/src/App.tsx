@@ -10,8 +10,9 @@ import { Sidebar } from './components/Sidebar';
 import { ExplorerList } from './components/ExplorerList';
 import { CommandPalette } from './components/CommandPalette';
 import { ExportMenu } from './components/ExportMenu';
+import { HealthView } from './components/HealthView';
 
-type View = 'graph' | NodeType;
+type View = 'graph' | 'health' | NodeType;
 
 export function App() {
   const [graph, setGraph] = useState<Graph | null>(null);
@@ -32,7 +33,7 @@ export function App() {
 
   function handleViewChange(v: View) {
     setView(v);
-    // Keep selected node when switching to graph, clear when switching to a list
+    // Keep selected node when switching to graph, clear when switching to a list/health view
     if (v !== 'graph') setSelected(null);
   }
 
@@ -87,6 +88,8 @@ export function App() {
                     onSelect={setSelected}
                     containerRef={flowRef}
                   />
+                ) : view === 'health' ? (
+                  <HealthView graph={graph} />
                 ) : (
                   <ExplorerList
                     graph={graph}
