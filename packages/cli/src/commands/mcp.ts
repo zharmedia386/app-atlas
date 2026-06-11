@@ -1,4 +1,4 @@
-import { scan, overview, listNodes, findNodes, nodeDetail, toMermaid } from '@appatlas/core';
+import { scan, overview, listNodes, findNodes, nodeDetail, toMermaid, subsystems, traceRoute } from '@appatlas/core';
 import type { NodeType } from '@appatlas/core';
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
@@ -149,6 +149,134 @@ export async function runMcp(pathArg: string): Promise<void> {
     () => {
       return {
         content: [{ type: 'text', text: toMermaid(graph) }],
+      };
+    },
+  );
+
+  // ---- tool: get_subsystems ----------------------------------------------
+  server.registerTool(
+    'get_subsystems',
+    {
+      description:
+        'Return a structured list of subsystems derived from the architecture graph. ' +
+        'Each subsystem is a connected component of nodes (routes, services, tables, etc.) ' +
+        'grouped by their relationships, with counts and a human-readable name.',
+    },
+    () => {
+      return {
+        content: [{ type: 'text', text: JSON.stringify(subsystems(graph), null, 2) }],
+      };
+    },
+  );
+
+  // ---- tool: trace_route -------------------------------------------------
+  server.registerTool(
+    'trace_route',
+    {
+      description:
+        'Trace all nodes reachable from a route via outgoing edges (BFS). ' +
+        'Returns the route node, each traversal step (from/relation/to), and all reachable nodes. ' +
+        'Accepts an exact node id, exact route name, meta.path, or a name substring.',
+      inputSchema: {
+        route: z.string().describe('Route id, name, path (e.g. "/api/projects"), or name substring'),
+      },
+    },
+    (args) => {
+      const result = traceRoute(graph, args.route);
+      const text = result
+        ? JSON.stringify(result, null, 2)
+        : JSON.stringify({ error: 'not found' });
+      return {
+        content: [{ type: 'text', text }],
+      };
+    },
+  );
+
+  // ---- prompt: explain_architecture --------------------------------------
+  server.registerPrompt(
+    'explain_architecture',
+    {
+      description:
+        'Generates a prompt instructing the AI agent to narrate the full architecture of the scanned project, ' +
+        'grouped by subsystem, citing file:line references.',
+    },
+    () => {
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                'You are an expert software architect. Using the AppAtlas MCP tools, narrate the full architecture of this project.',
+                '',
+                'Steps:',
+                '1. Call `get_overview` to understand the project scale (node/edge counts by type).',
+                '2. Call `get_subsystems` to get the list of subsystems (connected components).',
+                '3. For each subsystem, explain:',
+                '   - What the subsystem is responsible for (its purpose/domain).',
+                '   - Which routes belong to it and what HTTP operations they expose.',
+                '   - Which services/controllers handle the logic.',
+                '   - Which database tables or external services are accessed.',
+                '   - Use `get_node` for any node whose details you need.',
+                '   - Use `get_source` to cite exact file:line references for key files.',
+                '4. Conclude with a brief summary of how the subsystems relate to each other.',
+                '',
+                'Rules:',
+                '- Group your narration by subsystem.',
+                '- Cite every claim with a file:line reference via `get_source`.',
+                '- Do not speculate beyond what the graph tells you.',
+                '- Be concrete and precise — engineers will use this to onboard.',
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    },
+  );
+
+  // ---- prompt: explain_subsystem -----------------------------------------
+  server.registerPrompt(
+    'explain_subsystem',
+    {
+      description:
+        'Generates a prompt instructing the AI agent to give a deep-dive explanation of a single named subsystem, ' +
+        'including request flow, files, and table interactions.',
+      argsSchema: {
+        subsystem: z.string().describe('The subsystem name to explain (e.g. "projects", "users")'),
+      },
+    },
+    (args) => {
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                `You are an expert software architect. Using the AppAtlas MCP tools, give a detailed explanation of the **${args.subsystem}** subsystem.`,
+                '',
+                'Steps:',
+                `1. Call \`get_subsystems\` and locate the subsystem named "${args.subsystem}" (case-insensitive). If not found, list available subsystem names and stop.`,
+                '2. For each route in the subsystem:',
+                '   a. Call `trace_route` with the route name to get the full request flow.',
+                '   b. For each node in the trace, call `get_node` to get its details.',
+                '   c. Call `get_source` on key files to cite exact file:line locations.',
+                '3. Narrate:',
+                '   - The subsystem\'s responsibility and domain boundaries.',
+                '   - The request flow for each route: route → controller/service → table/external.',
+                '   - Key implementation files and what they contain.',
+                '   - Which database tables are queried or mutated and how.',
+                '   - Any notable patterns (guards, middleware, events, queues).',
+                '',
+                'Rules:',
+                '- Be concrete: cite every claim with `file:line` via `get_source`.',
+                '- Do not speculate beyond what the graph and source files show.',
+                '- Use plain English; avoid jargon unless citing actual code.',
+              ].join('\n'),
+            },
+          },
+        ],
       };
     },
   );

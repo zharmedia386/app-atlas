@@ -107,7 +107,7 @@ repo secret and push a `v*` tag — `.github/workflows/release.yml` publishes
 
 `appatlas mcp [path]` starts a **stdio MCP server** that exposes the scanned architecture graph to AI agents such as Claude (Cursor, Claude Desktop, Claude Code).
 
-The server scans the project fresh on startup (no prior `appatlas scan` required) and makes the entire graph queryable via 6 tools:
+The server scans the project fresh on startup (no prior `appatlas scan` required) and makes the entire graph queryable via 8 tools:
 
 | Tool | Description |
 |---|---|
@@ -117,6 +117,19 @@ The server scans the project fresh on startup (no prior `appatlas scan` required
 | `get_node` | Full detail for one node: incoming + outgoing edges |
 | `get_source` | ±6 lines of source code around a file+line |
 | `export_mermaid` | Full graph as a Mermaid `flowchart LR` string |
+| `get_subsystems` | Structured subsystems (connected components): name, nodeIds, counts, edgeCount |
+| `trace_route` | BFS from a route node — returns every step (from/relation/to) and reachable nodes |
+
+### Prompts
+
+AppAtlas also registers two **MCP prompts** that guide an AI agent (Claude, Cursor) to narrate your architecture. AppAtlas itself adds no LLM — it serves the graph structure and a guiding prompt; the agent does the narration.
+
+| Prompt | Args | What it does |
+|---|---|---|
+| `explain_architecture` | _(none)_ | Instructs the agent to call `get_overview` + `get_subsystems`, then narrate the full architecture grouped by subsystem, citing `file:line` for every claim |
+| `explain_subsystem` | `subsystem` (string) | Instructs the agent to `trace_route` on every route in the named subsystem and explain its responsibility, request flow, and files |
+
+**Example** — In Claude Desktop or Claude Code (with AppAtlas MCP configured), run the `explain_subsystem` prompt with `subsystem=projects`. The agent will call `get_subsystems`, find the `projects` cluster, trace each route, and narrate the full request flow from route to service to table, citing file:line.
 
 ### Client config example
 
