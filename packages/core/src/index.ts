@@ -9,3 +9,5 @@ export { subsystems, traceRoute } from './subsystems.js';
 export type { Subsystem, RouteTrace } from './subsystems.js';
 export { analyzeHealth } from './health.js';
 export type { HealthReport, HealthSummary, HotspotEntry, GodFileEntry, NPlusOneEntry } from './health.js';
+export { diffGraphs } from './diff.js';
+export type { GraphDiff, ChangedNode, BreakingChange, DiffSummary } from './diff.js';

@@ -5,6 +5,7 @@ import { runWatch } from './commands/watch.js';
 import { runExport } from './commands/export.js';
 import { runMcp } from './commands/mcp.js';
 import { runHealth } from './commands/health.js';
+import { runDiff } from './commands/diff.js';
 
 const program = new Command();
 program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.5.0');
@@ -57,6 +58,16 @@ program
   .description('Print a code-health report: complexity hotspots, god files, orphan nodes, N+1 hints')
   .action(async (path: string) => {
     await runHealth(path);
+  });
+
+program
+  .command('diff')
+  .argument('[path]', 'project root', '.')
+  .requiredOption('-b, --base <ref>', 'git ref to compare against (branch/tag/commit)')
+  .option('--json', 'output JSON')
+  .description('Compare current working tree against a git ref and report added/removed/changed nodes & edges')
+  .action(async (path: string, opts: { base: string; json?: boolean }) => {
+    await runDiff(path, opts);
   });
 
 program.parseAsync().catch((err: unknown) => {
