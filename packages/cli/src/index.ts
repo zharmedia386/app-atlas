@@ -4,6 +4,7 @@ import { runServe } from './commands/serve.js';
 import { runWatch } from './commands/watch.js';
 import { runExport } from './commands/export.js';
 import { runMcp } from './commands/mcp.js';
+import { runHealth } from './commands/health.js';
 
 const program = new Command();
 program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.5.0');
@@ -48,6 +49,14 @@ program
   .description('Run an MCP server exposing the architecture graph to AI agents')
   .action(async (path: string) => {
     await runMcp(path);
+  });
+
+program
+  .command('health')
+  .argument('[path]', 'project root to analyse', '.')
+  .description('Print a code-health report: complexity hotspots, god files, orphan nodes, N+1 hints')
+  .action(async (path: string) => {
+    await runHealth(path);
   });
 
 program.parseAsync().catch((err: unknown) => {

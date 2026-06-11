@@ -107,7 +107,7 @@ repo secret and push a `v*` tag — `.github/workflows/release.yml` publishes
 
 `appatlas mcp [path]` starts a **stdio MCP server** that exposes the scanned architecture graph to AI agents such as Claude (Cursor, Claude Desktop, Claude Code).
 
-The server scans the project fresh on startup (no prior `appatlas scan` required) and makes the entire graph queryable via 8 tools:
+The server scans the project fresh on startup (no prior `appatlas scan` required) and makes the entire graph queryable via 9 tools:
 
 | Tool | Description |
 |---|---|
@@ -119,6 +119,7 @@ The server scans the project fresh on startup (no prior `appatlas scan` required
 | `export_mermaid` | Full graph as a Mermaid `flowchart LR` string |
 | `get_subsystems` | Structured subsystems (connected components): name, nodeIds, counts, edgeCount |
 | `trace_route` | BFS from a route node — returns every step (from/relation/to) and reachable nodes |
+| `get_health` | Full code-health report: cyclomatic complexity hotspots, god files, orphan nodes, N+1 hints |
 
 ### Prompts
 
