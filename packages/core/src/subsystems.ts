@@ -167,49 +167,121 @@ function nameComponent(nodeIds: Set<string>, graph: Graph): string {
  * Cluster all nodes into subsystems via connected components.
  * Sorted by nodeCount desc.
  */
+const GENERIC_SEGMENTS = new Set(['api', 'v1', 'v2', 'v3', 'rest', 'graphql', 'trpc']);
+
+/** Feature name for a route: first meaningful (non-generic, non-dynamic) path segment. */
+function featureKey(route: GraphNode): string {
+  const raw = typeof route.meta?.['path'] === 'string'
+    ? (route.meta['path'] as string)
+    : route.name.replace(/^[A-Z]+\s+/, '');
+  const segs = raw
+    .replace(/^\//, '')
+    .split('/')
+    .filter((s) => s.length > 0 && !s.startsWith(':') && !s.startsWith('[') && !s.startsWith('('));
+  const seg = segs.find((s) => !GENERIC_SEGMENTS.has(s.toLowerCase())) ?? segs[0];
+  return seg ? seg.toLowerCase() : 'root';
+}
+
+function buildSubsystem(
+  name: string,
+  nodeIds: string[],
+  graph: Graph,
+  byId: Map<string, GraphNode>,
+  usedIds: Set<string>,
+): Subsystem {
+  const idSet = new Set(nodeIds);
+  const counts = zeroCounts();
+  for (const id of nodeIds) {
+    const node = byId.get(id);
+    if (node) counts[node.type] = (counts[node.type] ?? 0) + 1;
+  }
+  const edgeCount = graph.edges.filter((e) => idSet.has(e.source) && idSet.has(e.target)).length;
+
+  let slugId = slugify(name);
+  if (usedIds.has(slugId)) {
+    let suffix = 2;
+    while (usedIds.has(`${slugId}-${suffix}`)) suffix++;
+    slugId = `${slugId}-${suffix}`;
+  }
+  usedIds.add(slugId);
+
+  return { id: slugId, name, nodeIds, counts, nodeCount: nodeIds.length, edgeCount };
+}
+
+/**
+ * Cluster nodes into subsystems.
+ *
+ * When the graph has routes, group by route **feature** (first meaningful path
+ * segment, e.g. `/api/projects/*` → `projects`) and attach each route's
+ * downstream nodes (services/tables it reaches). Shared infrastructure can thus
+ * appear in more than one subsystem — which reflects reality better than a
+ * single connected blob. Nodes not reachable from any route fall back to
+ * connected-component grouping. With no routes at all, the whole graph is
+ * grouped by connected components.
+ *
+ * Sorted by nodeCount desc.
+ */
 export function subsystems(graph: Graph): Subsystem[] {
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
-  const components = connectedComponents(graph);
-
-  // Build subsystems
+  const routes = graph.nodes.filter((n) => n.type === 'route');
   const usedIds = new Set<string>();
-  const results: Subsystem[] = components.map((component) => {
-    const nodeIds = [...component];
-    const nodes = nodeIds.map((id) => byId.get(id)!);
 
-    const counts = zeroCounts();
-    for (const node of nodes) {
-      counts[node.type] = (counts[node.type] ?? 0) + 1;
+  if (routes.length === 0) {
+    const results = connectedComponents(graph).map((comp) =>
+      buildSubsystem(nameComponent(comp, graph), [...comp], graph, byId, usedIds),
+    );
+    results.sort((a, b) => b.nodeCount - a.nodeCount);
+    return results;
+  }
+
+  // downstream adjacency (outgoing edges)
+  const out = new Map<string, string[]>();
+  for (const e of graph.edges) {
+    if (!out.has(e.source)) out.set(e.source, []);
+    out.get(e.source)!.push(e.target);
+  }
+  const reach = (start: string): Set<string> => {
+    const seen = new Set<string>([start]);
+    const queue = [start];
+    while (queue.length) {
+      const cur = queue.shift()!;
+      for (const next of out.get(cur) ?? []) {
+        if (!seen.has(next)) { seen.add(next); queue.push(next); }
+      }
     }
+    return seen;
+  };
 
-    const edgeCount = graph.edges.filter(
-      (e) => component.has(e.source) && component.has(e.target),
-    ).length;
+  // group routes by feature, accumulate each route's downstream reach
+  const groups = new Map<string, Set<string>>();
+  const assigned = new Set<string>();
+  for (const route of routes) {
+    const key = featureKey(route);
+    if (!groups.has(key)) groups.set(key, new Set());
+    const bucket = groups.get(key)!;
+    for (const id of reach(route.id)) { bucket.add(id); assigned.add(id); }
+  }
 
-    const name = nameComponent(component, graph);
-    let slugId = slugify(name);
+  const results: Subsystem[] = [];
+  for (const [name, idSet] of groups) {
+    results.push(buildSubsystem(name, [...idSet], graph, byId, usedIds));
+  }
 
-    // Dedup ids by suffixing index
-    if (usedIds.has(slugId)) {
-      let suffix = 2;
-      while (usedIds.has(`${slugId}-${suffix}`)) suffix++;
-      slugId = `${slugId}-${suffix}`;
-    }
-    usedIds.add(slugId);
-
-    return {
-      id: slugId,
-      name,
-      nodeIds,
-      counts,
-      nodeCount: nodes.length,
-      edgeCount,
+  // leftovers (unreachable from any route) → connected components among themselves
+  const leftoverIds = graph.nodes.filter((n) => !assigned.has(n.id)).map((n) => n.id);
+  if (leftoverIds.length) {
+    const leftoverSet = new Set(leftoverIds);
+    const subGraph: Graph = {
+      ...graph,
+      nodes: graph.nodes.filter((n) => leftoverSet.has(n.id)),
+      edges: graph.edges.filter((e) => leftoverSet.has(e.source) && leftoverSet.has(e.target)),
     };
-  });
+    for (const comp of connectedComponents(subGraph)) {
+      results.push(buildSubsystem(nameComponent(comp, graph), [...comp], graph, byId, usedIds));
+    }
+  }
 
-  // Sort by nodeCount desc
   results.sort((a, b) => b.nodeCount - a.nodeCount);
-
   return results;
 }
 
