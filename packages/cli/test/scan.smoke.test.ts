@@ -13,7 +13,7 @@ describe('runScan', () => {
   it('writes a structurally valid graph.json', async () => {
     const out = await runScan(fixture);
     const graph = JSON.parse(readFileSync(out, 'utf8'));
-    expect(graph.version).toBe('0.2.0');
+    expect(graph.version).toBe('0.2.1');
     expect(Array.isArray(graph.nodes)).toBe(true);
     expect(graph.nodes.length).toBeGreaterThan(0);
     expect(graph.edges.length).toBeGreaterThan(0);
