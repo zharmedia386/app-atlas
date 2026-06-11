@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/), and the project follows
+[Semantic Versioning](https://semver.org/).
+
+## [0.2.1] - 2026-06-11
+
+### Fixed
+- Prisma: support multi-file schemas (the `prisma/` folder form, with models in
+  `prisma/models/*.prisma`) — previously only `prisma/schema.prisma` was read.
+
+## [0.2.0] - 2026-06-11
+
+### Added
+- **Frameworks:** Express, Fastify, Hono route discovery; Next.js App Router
+  (`route.ts` per-method) and Pages Router (`pages/api`) routes.
+- **ORMs:** TypeORM (`@Entity` + repository queries), Sequelize (`@Table`),
+  Drizzle (`pgTable`/`mysqlTable`/`sqliteTable`).
+- **NestJS lifecycle:** guards / interceptors / pipes / middleware, with `uses`
+  edges from `@UseGuards`/`@UseInterceptors`/`@UsePipes`.
+- **Events & jobs:** `emit`/`@OnEvent` (events), `@Processor`/`@InjectQueue`
+  (BullMQ queues & workers).
+- **Exports:** Mermaid + JSON (`appatlas export`), PNG/SVG and Copy-Mermaid from
+  the dashboard.
+- **Dashboard:** explorer sidebar (per-category lists), ⌘K command palette,
+  source preview panel.
+- **`appatlas watch`:** re-scan on file change with live dashboard reload (SSE).
+- CI (build + test) and tag-triggered npm release workflows.
+
+### Changed
+- Dashboard redesign ("Observatory" dark theme, React Flow, smoothstep edges).
+- Dashboard bundle split into cacheable chunks; `html-to-image` loaded on demand.
+
+## [0.1.0] - 2026-06-10
+
+### Added
+- Initial MVP: NestJS + Prisma scanner (routes, controllers, services, DI,
+  tables, queries) → `graph.json` → local React Flow dashboard.
+- CLI `scan` / `serve`; zero-dependency dashboard server with a path-guarded
+  source-preview endpoint.
