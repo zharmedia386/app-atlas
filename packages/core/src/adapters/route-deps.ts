@@ -152,25 +152,24 @@ function buildImportMap(
 
     const specifier = importDecl.getModuleSpecifierValue();
 
-    // Only relative imports
-    if (!specifier.startsWith('./') && !specifier.startsWith('../')) continue;
-
-    // Resolve the target file path (best-effort)
-    let resolvedFile: string | undefined;
+    // Resolve to a project-local file. This covers relative imports AND tsconfig
+    // path aliases (e.g. `@/lib/x`) when the project's tsconfig defines `paths`.
+    // Bare package imports resolve into node_modules (or not at all) and are skipped.
+    let resolvedAbs: string | undefined;
     try {
-      const resolved = importDecl.getModuleSpecifierSourceFile()?.getFilePath();
-      if (resolved) {
-        resolvedFile = relative(root, resolved).replace(/\\/g, '/');
-      }
+      resolvedAbs = importDecl.getModuleSpecifierSourceFile()?.getFilePath();
     } catch {
-      // fallback: manually resolve the specifier
-      try {
-        const abs = resolve(sfDir, specifier);
-        resolvedFile = relative(root, abs).replace(/\\/g, '/');
-      } catch {
-        // ignore
-      }
+      // ignore
     }
+    // best-effort fallback for relative imports the type system couldn't resolve
+    if (!resolvedAbs && (specifier.startsWith('./') || specifier.startsWith('../'))) {
+      resolvedAbs = resolve(sfDir, specifier);
+    }
+    if (!resolvedAbs) continue; // unresolved → treat as external
+
+    const resolvedFile = relative(root, resolvedAbs).replace(/\\/g, '/');
+    // must live inside the project and not be a dependency
+    if (resolvedFile.startsWith('..') || resolvedFile.includes('node_modules/')) continue;
 
     // Named imports: `import { foo, bar as baz } from '...'`
     for (const namedImport of importDecl.getNamedImports()) {

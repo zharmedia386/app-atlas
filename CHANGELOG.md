@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-06-11
+
+### Added
+- **Function-framework connectivity** — route handlers (Next.js/Express/Hono) are
+  now linked to the DB and to local logic, not just listed:
+  - `queries` edges from handlers using Prisma, **TypeORM** repositories, or
+    **Drizzle** query builders.
+  - `dependsOn` edges from handlers to the local `service` modules they
+    import-and-call — following relative imports **and tsconfig `paths` aliases**
+    (e.g. `@/lib/...`).
+- README dashboard screenshots.
+
 ## [0.3.0] - 2026-06-11
 
 ### Added
