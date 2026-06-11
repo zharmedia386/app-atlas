@@ -1,6 +1,6 @@
 import type { Graph, GraphNode, GraphEdge, NodeType } from './types.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const NODE_TYPES: NodeType[] = [
   'route',
   'controller',
