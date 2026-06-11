@@ -14,6 +14,7 @@ import { DrizzleAdapter } from './adapters/drizzle.js';
 import { RouteQueriesAdapter } from './adapters/route-queries.js';
 import { RouteDepsAdapter } from './adapters/route-deps.js';
 import { buildGraph } from './graph-builder.js';
+import { analyzeHealth } from './health.js';
 import type { Adapter } from './adapters/adapter.js';
 import type { Graph } from './types.js';
 
@@ -49,5 +50,7 @@ export function scan(root: string, options: ScanOptions = {}): Graph {
   const nodes = results.flatMap((r) => r.nodes);
   const edges = results.flatMap((r) => r.edges);
 
-  return buildGraph({ root, nodes, edges, generatedAt: options.generatedAt });
+  const graph = buildGraph({ root, nodes, edges, generatedAt: options.generatedAt });
+  graph.health = analyzeHealth(project, graph, root);
+  return graph;
 }

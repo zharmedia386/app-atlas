@@ -169,6 +169,22 @@ export async function runMcp(pathArg: string): Promise<void> {
     },
   );
 
+  // ---- tool: get_health --------------------------------------------------
+  server.registerTool(
+    'get_health',
+    {
+      description:
+        'Return the full code-health report for the scanned project. ' +
+        'Includes cyclomatic complexity hotspots, god files (large/complex files), ' +
+        'orphan nodes (graph nodes with no edges), N+1 query hints, and a summary.',
+    },
+    () => {
+      return {
+        content: [{ type: 'text', text: JSON.stringify(graph.health ?? null, null, 2) }],
+      };
+    },
+  );
+
   // ---- tool: trace_route -------------------------------------------------
   server.registerTool(
     'trace_route',

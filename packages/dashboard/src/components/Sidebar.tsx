@@ -1,9 +1,9 @@
-import { Network } from 'lucide-react';
+import { Network, Activity } from 'lucide-react';
 import type { Graph, NodeType } from '../types';
 import { NODE_KIND } from '../lib/nodeMeta';
 import { cn } from '../lib/utils';
 
-type View = 'graph' | NodeType;
+type View = 'graph' | 'health' | NodeType;
 
 const NODE_ORDER: NodeType[] = [
   'route', 'controller', 'service', 'table', 'event', 'queue', 'worker',
@@ -38,6 +38,20 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
         onClick={() => onViewChange('graph')}
       />
 
+      {/* Health view item */}
+      <SidebarItem
+        label="Health"
+        icon={<Activity size={15} strokeWidth={2} />}
+        color="#f87171"
+        isActive={view === 'health'}
+        badge={
+          (graph.health?.summary.hotspotCount ?? 0) > 0
+            ? graph.health!.summary.hotspotCount
+            : undefined
+        }
+        onClick={() => onViewChange('health')}
+      />
+
       {activeTypes.length > 0 && (
         <div className="mx-2 my-1.5 border-t border-line" />
       )}
@@ -66,11 +80,13 @@ interface SidebarItemProps {
   icon: React.ReactNode;
   color: string;
   count?: number;
+  /** A small alert badge (e.g. hotspot count) shown in the accent color */
+  badge?: number;
   isActive: boolean;
   onClick: () => void;
 }
 
-function SidebarItem({ label, icon, color, count, isActive, onClick }: SidebarItemProps) {
+function SidebarItem({ label, icon, color, count, badge, isActive, onClick }: SidebarItemProps) {
   return (
     <button
       onClick={onClick}
@@ -107,6 +123,19 @@ function SidebarItem({ label, icon, color, count, isActive, onClick }: SidebarIt
           )}
         >
           {count}
+        </span>
+      )}
+
+      {badge !== undefined && (
+        <span
+          className="rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums"
+          style={{
+            background: `${color}22`,
+            color,
+            border: `1px solid ${color}40`,
+          }}
+        >
+          {badge}
         </span>
       )}
     </button>

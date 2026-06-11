@@ -5,7 +5,7 @@ import { fetchExport } from '../api';
 import type { NodeType } from '../types';
 import { cn } from '../lib/utils';
 
-type View = 'graph' | NodeType;
+type View = 'graph' | 'health' | NodeType;
 
 interface ExportMenuProps {
   containerRef: RefObject<HTMLDivElement | null>;
