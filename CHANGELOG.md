@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-06-11
+
+### Added
+- **Code-health layer** — cyclomatic-complexity hotspots, god-files, orphan
+  nodes, and N+1 hints, attached to the graph. Surfaced via `appatlas health`,
+  the `get_health` MCP tool, and a dashboard **Health** view.
+- **Diff / drift** — `appatlas diff [path] --base <gitref>` scans the working
+  tree vs any branch/tag/commit (temporary git worktree) and reports
+  added/removed/changed nodes & edges plus **breaking API (route) changes**;
+  `--json` supported. Pure `diffGraphs()` exported from core.
+
 ## [0.5.0] - 2026-06-11
 
 ### Added
