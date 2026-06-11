@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-06-11
+
+### Added
+- **AI explain via MCP** — the `appatlas mcp` server gained `get_subsystems` and
+  `trace_route` tools plus `explain_architecture` / `explain_subsystem` prompts,
+  so an agent can narrate the app (AppAtlas itself stays AI-free).
+- **Feature-based subsystem clustering** — groups nodes by route feature with
+  downstream attachment (e.g. `projects`, `ai`), instead of collapsing real apps
+  into one connected blob.
+
 ## [0.4.0] - 2026-06-11
 
 ### Added
