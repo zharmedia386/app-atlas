@@ -3,6 +3,7 @@ import { runScan } from './commands/scan.js';
 import { runServe } from './commands/serve.js';
 import { runWatch } from './commands/watch.js';
 import { runExport } from './commands/export.js';
+import { runMcp } from './commands/mcp.js';
 
 const program = new Command();
 program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.2.1');
@@ -39,6 +40,14 @@ program
   .option('-o, --out <file>', 'write to file instead of stdout')
   .action(async (format: string, path: string, opts: { out?: string }) => {
     await runExport(format, path, opts);
+  });
+
+program
+  .command('mcp')
+  .argument('[path]', 'project root', '.')
+  .description('Run an MCP server exposing the architecture graph to AI agents')
+  .action(async (path: string) => {
+    await runMcp(path);
   });
 
 program.parseAsync().catch((err: unknown) => {
