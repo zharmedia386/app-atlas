@@ -5,7 +5,7 @@ import { runWatch } from './commands/watch.js';
 import { runExport } from './commands/export.js';
 
 const program = new Command();
-program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.1.0');
+program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.2.0');
 
 program
   .command('scan')
