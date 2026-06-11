@@ -1,6 +1,6 @@
 {
   "name": "appatlas",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Architecture observability for JS/TS backends — scan your NestJS + Prisma app into an interactive local dashboard. No AI, no API keys, 100% local.",
   "type": "module",
   "license": "MIT",

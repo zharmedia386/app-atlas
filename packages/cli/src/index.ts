@@ -6,7 +6,7 @@ import { runExport } from './commands/export.js';
 import { runMcp } from './commands/mcp.js';
 
 const program = new Command();
-program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.3.0');
+program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.4.0');
 
 program
   .command('scan')
