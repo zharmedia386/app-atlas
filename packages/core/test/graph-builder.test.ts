@@ -31,7 +31,7 @@ describe('buildGraph', () => {
   });
   it('sets version and root', () => {
     const g = buildGraph({ root: '/r', nodes, edges });
-    expect(g.version).toBe('0.2.1');
+    expect(g.version).toBe('0.3.0');
     expect(g.root).toBe('/r');
   });
   it('dedupes edges by id', () => {

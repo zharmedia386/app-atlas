@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-06-11
+
+### Added
+- **`appatlas mcp`** — a stdio MCP server exposing the architecture graph to AI
+  agents (Claude/Cursor) with 6 tools: `get_overview`, `list_nodes`,
+  `find_nodes`, `get_node`, `get_source`, `export_mermaid`.
+- Core query API (`overview`, `listNodes`, `findNodes`, `nodeDetail`).
+- `pnpm atlas <command>` script for simpler local CLI usage.
+- npm version/downloads badges; this changelog.
+
 ## [0.2.1] - 2026-06-11
 
 ### Fixed

@@ -40,12 +40,14 @@ npx appatlas serve path/to/your/app
 # open http://127.0.0.1:3000/_appatlas
 ```
 
-From a clone of this repo:
+From a clone of this repo, use the `atlas` script (forwards any subcommand/flag):
 
 ```bash
-pnpm install && pnpm -r build
-node packages/cli/bin/appatlas.js scan  path/to/your/app
-node packages/cli/bin/appatlas.js serve path/to/your/app
+pnpm install && pnpm build
+pnpm atlas scan  path/to/your/app
+pnpm atlas serve path/to/your/app --port 3000
+pnpm atlas watch path/to/your/app          # live re-scan + reload
+pnpm atlas mcp   path/to/your/app          # MCP server for AI agents
 ```
 
 ## Commands
