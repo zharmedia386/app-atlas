@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Download, Image, FileImage, FileCode } from 'lucide-react';
+import { Download, Image, FileImage, FileCode, Bot } from 'lucide-react';
 import { fetchExport } from '../api';
 import type { NodeType } from '../types';
 import { cn } from '../lib/utils';
@@ -15,6 +15,7 @@ interface ExportMenuProps {
 export function ExportMenu({ containerRef, view }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
+  const [contextCopyState, setContextCopyState] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
   const menuRef = useRef<HTMLDivElement>(null);
   const isGraphView = view === 'graph';
 
@@ -97,6 +98,19 @@ export function ExportMenu({ containerRef, view }: ExportMenuProps) {
     // keep the menu open so the Copied!/failed feedback is visible
   }
 
+  async function copyContext() {
+    setContextCopyState('copying');
+    try {
+      const text = await fetchExport('context');
+      await copyText(text);
+      setContextCopyState('copied');
+      setTimeout(() => setContextCopyState('idle'), 1500);
+    } catch {
+      setContextCopyState('error');
+      setTimeout(() => setContextCopyState('idle'), 2000);
+    }
+  }
+
   return (
     <div ref={menuRef} className="relative">
       <button
@@ -149,6 +163,20 @@ export function ExportMenu({ containerRef, view }: ExportMenuProps) {
                 }
                 disabled={copyState === 'copying'}
                 onClick={copyMermaid}
+              />
+              <MenuItem
+                icon={<Bot size={14} strokeWidth={2} />}
+                label={
+                  contextCopyState === 'copied'
+                    ? 'Copied!'
+                    : contextCopyState === 'error'
+                      ? 'Copy failed'
+                      : contextCopyState === 'copying'
+                        ? 'Copying…'
+                        : 'Copy LLM context'
+                }
+                disabled={contextCopyState === 'copying'}
+                onClick={copyContext}
               />
             </div>
           </motion.div>

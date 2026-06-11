@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync, existsSync, statSync, realpathSync, watchFile } from 'node:fs';
 import { join, resolve, extname, relative, isAbsolute } from 'node:path';
-import { toMermaid } from '@appatlas/core';
+import { toMermaid, toAgentContext } from '@appatlas/core';
 
 export interface ServerConfig {
   root: string;
@@ -96,6 +96,11 @@ function sendExport(res: ServerResponse, config: ServerConfig, url: URL): void {
   if (format === 'json') {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(raw);
+    return;
+  }
+  if (format === 'context') {
+    res.writeHead(200, { 'content-type': 'text/markdown; charset=utf-8' });
+    res.end(toAgentContext(JSON.parse(raw)));
     return;
   }
   res.writeHead(400, { 'content-type': 'application/json' });

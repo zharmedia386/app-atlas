@@ -1,4 +1,4 @@
-import { scan, overview, listNodes, findNodes, nodeDetail, toMermaid, subsystems, traceRoute } from '@appatlas/core';
+import { scan, overview, listNodes, findNodes, nodeDetail, toMermaid, subsystems, traceRoute, toAgentContext } from '@appatlas/core';
 import type { NodeType } from '@appatlas/core';
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
@@ -204,6 +204,22 @@ export async function runMcp(pathArg: string): Promise<void> {
         : JSON.stringify({ error: 'not found' });
       return {
         content: [{ type: 'text', text }],
+      };
+    },
+  );
+
+  // ---- tool: get_context -------------------------------------------------
+  server.registerTool(
+    'get_context',
+    {
+      description:
+        'Return a deterministic Markdown architecture context string suitable for pasting ' +
+        'into an AI system prompt or rules file. Covers overview, subsystems, routes, data, ' +
+        'and health hotspots. Equivalent to running `appatlas context`.',
+    },
+    () => {
+      return {
+        content: [{ type: 'text', text: toAgentContext(graph) }],
       };
     },
   );

@@ -12,7 +12,7 @@ export async function fetchSource(file: string, line: number): Promise<SourceSni
   return res.json();
 }
 
-export async function fetchExport(format: 'mermaid' | 'json'): Promise<string> {
+export async function fetchExport(format: 'mermaid' | 'json' | 'context'): Promise<string> {
   const res = await fetch(`/api/export?format=${format}`);
   if (!res.ok) throw new Error('export failed');
   return res.text();
