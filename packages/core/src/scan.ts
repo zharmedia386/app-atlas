@@ -12,6 +12,7 @@ import { TypeOrmAdapter } from './adapters/typeorm.js';
 import { SequelizeAdapter } from './adapters/sequelize.js';
 import { DrizzleAdapter } from './adapters/drizzle.js';
 import { RouteQueriesAdapter } from './adapters/route-queries.js';
+import { RouteDepsAdapter } from './adapters/route-deps.js';
 import { buildGraph } from './graph-builder.js';
 import type { Adapter } from './adapters/adapter.js';
 import type { Graph } from './types.js';
@@ -40,6 +41,8 @@ export function scan(root: string, options: ScanOptions = {}): Graph {
     // Must run after all route + table adapters so nodeIds match.
     // buildGraph drops edges with missing endpoints — safe to always include.
     new RouteQueriesAdapter(root),
+    // Emits dependsOn edges from route handlers to local service modules.
+    new RouteDepsAdapter(root),
   ];
 
   const results = adapters.map((a) => a.discover(project));
