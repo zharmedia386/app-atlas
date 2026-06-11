@@ -95,6 +95,38 @@ repo secret and push a `v*` tag — `.github/workflows/release.yml` publishes
 - Export — Mermaid / JSON (CLI `appatlas export`), PNG / SVG (dashboard)
 - Click any node → source preview at `file:line`
 
+## MCP (AI agents)
+
+`appatlas mcp [path]` starts a **stdio MCP server** that exposes the scanned architecture graph to AI agents such as Claude (Cursor, Claude Desktop, Claude Code).
+
+The server scans the project fresh on startup (no prior `appatlas scan` required) and makes the entire graph queryable via 6 tools:
+
+| Tool | Description |
+|---|---|
+| `get_overview` | High-level summary: node/edge counts by type |
+| `list_nodes` | All nodes, optionally filtered by node type |
+| `find_nodes` | Nodes whose name contains a search string |
+| `get_node` | Full detail for one node: incoming + outgoing edges |
+| `get_source` | ±6 lines of source code around a file+line |
+| `export_mermaid` | Full graph as a Mermaid `flowchart LR` string |
+
+### Client config example
+
+Add this to your Claude / Cursor MCP config (e.g. `claude_desktop_config.json` or `.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "appatlas": {
+      "command": "npx",
+      "args": ["appatlas", "mcp", "/abs/path/to/project"]
+    }
+  }
+}
+```
+
+After connecting, the AI can ask questions like *"which services query the User table?"* or *"show me the source for UsersController"* directly against your live codebase graph.
+
 ## Roadmap
 
 - ✅ NestJS + Prisma · routes/controllers/services/DI/tables/queries
@@ -105,7 +137,7 @@ repo secret and push a `v*` tag — `.github/workflows/release.yml` publishes
 - ✅ Exports (Mermaid / JSON / PNG / SVG), explorer pages, command palette
 - ⏳ Runtime tracing / OpenTelemetry (live request visualization)
 - ⏳ Multi-language (Python / Go / Java / PHP / .NET)
-- ⏳ AI explanations + MCP export (editor integration)
+- ✅ MCP export (`appatlas mcp`) — AI agent integration (Claude/Cursor)
 
 ## License
 
