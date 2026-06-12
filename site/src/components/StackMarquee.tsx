@@ -52,9 +52,15 @@ function Chip({ item }: ChipProps) {
 }
 
 export default function StackMarquee() {
-  // Duplicate rows for seamless marquee loop
-  const frameworksRow = [...frameworks, ...frameworks];
-  const ormsRow = [...orms, ...orms];
+  // The CSS keyframe translates -50%, so each track must be two identical halves.
+  // Repeat the set enough that ONE half already overflows the viewport — that way
+  // the row always fills edge-to-edge (reads centered/continuous, no left gap).
+  const repeat = <T,>(arr: T[], n: number): T[] =>
+    Array.from({ length: n }, () => arr).flat();
+  const fwHalf = repeat(frameworks, 3);
+  const ormHalf = repeat(orms, 4);
+  const frameworksRow = [...fwHalf, ...fwHalf];
+  const ormsRow = [...ormHalf, ...ormHalf];
 
   return (
     <div
