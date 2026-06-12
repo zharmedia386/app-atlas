@@ -11,8 +11,9 @@ import { ExplorerList } from './components/ExplorerList';
 import { CommandPalette } from './components/CommandPalette';
 import { ExportMenu } from './components/ExportMenu';
 import { HealthView } from './components/HealthView';
+import { FilesView } from './components/FilesView';
 
-type View = 'graph' | 'health' | NodeType;
+type View = 'graph' | 'health' | 'files' | NodeType;
 
 export function App() {
   const [graph, setGraph] = useState<Graph | null>(null);
@@ -90,6 +91,8 @@ export function App() {
                   />
                 ) : view === 'health' ? (
                   <HealthView graph={graph} />
+                ) : view === 'files' ? (
+                  <FilesView graph={graph} />
                 ) : (
                   <ExplorerList
                     graph={graph}

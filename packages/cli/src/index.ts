@@ -5,6 +5,7 @@ import { runWatch } from './commands/watch.js';
 import { runExport } from './commands/export.js';
 import { runMcp } from './commands/mcp.js';
 import { runHealth } from './commands/health.js';
+import { runFiles } from './commands/files.js';
 import { runDiff } from './commands/diff.js';
 import { runContext } from './commands/context.js';
 import { runRules } from './commands/rules.js';
@@ -60,6 +61,14 @@ program
   .description('Print a code-health report: complexity hotspots, god files, orphan nodes, N+1 hints')
   .action(async (path: string) => {
     await runHealth(path);
+  });
+
+program
+  .command('files')
+  .argument('[path]', 'project root to analyse', '.')
+  .description('Print the file import graph: file/edge counts, circular dependencies, and top imported files')
+  .action(async (path: string) => {
+    await runFiles(path);
   });
 
 program

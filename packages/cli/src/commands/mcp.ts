@@ -224,6 +224,22 @@ export async function runMcp(pathArg: string): Promise<void> {
     },
   );
 
+  // ---- tool: get_file_graph ----------------------------------------------
+  server.registerTool(
+    'get_file_graph',
+    {
+      description:
+        'Return the file-level import/export graph for the scanned project. ' +
+        'Includes all source file nodes (with path, line count, import/export counts), ' +
+        'directed import edges between local files, and any detected circular dependency cycles.',
+    },
+    () => {
+      return {
+        content: [{ type: 'text', text: JSON.stringify(graph.files ?? null, null, 2) }],
+      };
+    },
+  );
+
   // ---- prompt: explain_architecture --------------------------------------
   server.registerPrompt(
     'explain_architecture',
