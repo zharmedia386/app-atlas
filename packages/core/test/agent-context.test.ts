@@ -8,7 +8,7 @@ import type { Graph } from '../src/types.js';
  *   health: hotspot + god file + orphan + n+1 hint
  */
 const graph: Graph = {
-  version: '0.7.0',
+  version: '0.8.0',
   generatedAt: '2026-01-01T00:00:00.000Z',
   root: '/projects/myapp',
   nodes: [

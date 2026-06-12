@@ -61,7 +61,7 @@ describe('runExport', () => {
 
     const content = readFileSync(outFile, 'utf8');
     const graph = JSON.parse(content);
-    expect(graph.version).toBe('0.7.0');
+    expect(graph.version).toBe('0.8.0');
     expect(Array.isArray(graph.nodes)).toBe(true);
     expect(graph.nodes.length).toBeGreaterThan(0);
   });
