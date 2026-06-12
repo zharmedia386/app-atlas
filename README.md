@@ -60,6 +60,10 @@ pnpm atlas mcp   path/to/your/app          # MCP server for AI agents
 - `appatlas export <mermaid|json> [path] [--out file]` — export the graph
 - `appatlas files [path]` — print the file import graph: file/edge counts, circular dependencies, and the top 5 most-imported files
 - `appatlas check [path]` — check architecture rules; prints violations and exits 1 if any are found (CI-friendly)
+- `appatlas health [path]` — code-health report: complexity hotspots, god files, orphan nodes, N+1 hints
+- `appatlas diff [path] --base <gitref>` — diff the working tree vs a branch/tag/commit (git worktree); reports added/removed/changed nodes & edges + breaking route changes (`--json` supported)
+- `appatlas context [path]` / `appatlas rules [path] [--target …]` — generate deterministic Markdown architecture context / write it into AI rules files (see **AI rules**)
+- `appatlas mcp [path]` — run an MCP server exposing the graph to AI agents (see **MCP**)
 
 ## Config (optional)
 
@@ -155,11 +159,11 @@ repo secret and push a `v*` tag — `.github/workflows/release.yml` publishes
 
 ## Dashboard
 
-- Interactive React Flow graph (dagre layout, smoothstep edges, search, minimap)
-- Explorer sidebar — per-category lists (routes, services, tables, events, …)
-- ⌘K command palette — jump to any node
-- Export — Mermaid / JSON (CLI `appatlas export`), PNG / SVG (dashboard)
-- Click any node → source preview at `file:line`
+- Interactive **React Flow** graph — dagre layout (LR/TB/RL/BT), smoothstep edges, search, minimap, **subgraph focus**, **light/dark** theme
+- **Explorer sidebar** — per-category lists + dedicated **Health**, **Files** (import graph + cycles), and **Compliance** (rule violations) views
+- **⌘K command palette** — jump to any node
+- Click a node → **source preview**, plus for routes a **sequence diagram** (call chain), a **method flowchart** (control flow, Mermaid), and an **API test** panel (fire the request, see the response)
+- **Export** — Mermaid / JSON (CLI `appatlas export`), PNG / SVG, and Copy-LLM-context (dashboard)
 
 | ⌘K command palette | Node detail + source |
 |---|---|
@@ -169,7 +173,7 @@ repo secret and push a `v*` tag — `.github/workflows/release.yml` publishes
 
 `appatlas mcp [path]` starts a **stdio MCP server** that exposes the scanned architecture graph to AI agents such as Claude (Cursor, Claude Desktop, Claude Code).
 
-The server scans the project fresh on startup (no prior `appatlas scan` required) and makes the entire graph queryable via 10 tools:
+The server scans the project fresh on startup (no prior `appatlas scan` required) and makes the entire graph queryable via 12 tools:
 
 | Tool | Description |
 |---|---|
@@ -251,15 +255,22 @@ Re-run after any structural change to keep rules files in sync. The context is d
 
 ## Roadmap
 
-- ✅ NestJS + Prisma · routes/controllers/services/DI/tables/queries
-- ✅ Events + jobs/queues discovery
-- ✅ Middleware / guards / interceptors / pipes
-- ✅ Express + Fastify + Hono + Next.js API routes
-- ✅ TypeORM / Sequelize / Drizzle ORMs
-- ✅ Exports (Mermaid / JSON / PNG / SVG), explorer pages, command palette
+- ✅ NestJS · Express · Fastify · Hono · Next.js (App + Pages API) route discovery
+- ✅ Prisma · TypeORM · Sequelize · Drizzle (tables + queries, incl. function handlers)
+- ✅ Dependencies (DI + function→module), events, jobs/queues, request lifecycle
+- ✅ Code health (complexity / god-files / orphans / N+1) + file-dependency graph & cycles
+- ✅ Architecture-compliance rules (`appatlas check`, CI exit code)
+- ✅ Diff / drift vs any git ref + breaking-route detection
+- ✅ Sequence diagrams + method control-flow flowcharts (Mermaid)
+- ✅ Exports (Mermaid / JSON / PNG / SVG), explorer views, ⌘K palette, watch + live reload
+- ✅ MCP server + explain prompts — AI agent integration (Claude/Cursor) + AI-rules generation
+- ✅ VS Code extension · API testing workbench · light/dark themes
 - ⏳ Runtime tracing / OpenTelemetry (live request visualization)
 - ⏳ Multi-language (Python / Go / Java / PHP / .NET)
-- ✅ MCP export (`appatlas mcp`) — AI agent integration (Claude/Cursor)
+
+## Landing page
+
+The marketing site lives in `site/` (private, not published to npm). Run `pnpm --filter appatlas-site dev` to start the dev server; `pnpm --filter appatlas-site build` produces `site/dist/` for static hosting (Vercel / GitHub Pages).
 
 ## License
 
