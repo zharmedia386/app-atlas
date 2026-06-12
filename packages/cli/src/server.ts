@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync, existsSync, statSync, realpathSync, watchFile } from 'node:fs';
 import { join, resolve, extname, relative, isAbsolute } from 'node:path';
-import { toMermaid, toAgentContext, routeSequence, toMermaidSequence } from '@appatlas/core';
+import { toMermaid, toAgentContext, routeSequence, toMermaidSequence, functionFlowchart } from '@appatlas/core';
 
 export interface ServerConfig {
   root: string;
@@ -55,6 +55,7 @@ export function createDashboardServer(config: ServerConfig) {
     if (path === '/api/source') return sendSource(res, config, url);
     if (path === '/api/export') return sendExport(res, config, url);
     if (path === '/api/trace') return sendTrace(res, config, url);
+    if (path === '/api/flow') return sendFlow(res, config, url);
     if (path === '/api/events') return sendEvents(res, sseClients);
     return sendStatic(res, config, path);
   });
@@ -166,6 +167,38 @@ function sendSource(res: ServerResponse, config: ServerConfig, url: URL): void {
   const to = Math.min(lines.length, line + 5);
   res.writeHead(200, { 'content-type': 'application/json' });
   res.end(JSON.stringify({ file, from: from + 1, snippet: lines.slice(from, to).join('\n') }));
+}
+
+function sendFlow(res: ServerResponse, config: ServerConfig, url: URL): void {
+  const file = url.searchParams.get('file') ?? '';
+  const lineParam = url.searchParams.get('line') ?? '';
+  const line = Number(lineParam);
+
+  let abs: string;
+  try {
+    abs = resolveSafeSource(config.root, file);
+  } catch {
+    res.writeHead(400, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'invalid source request' }));
+    return;
+  }
+
+  if (!existsSync(abs)) {
+    res.writeHead(404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'source file not found' }));
+    return;
+  }
+
+  const real = realpathSync(abs);
+  if (!isWithinRoot(config.root, real)) {
+    res.writeHead(400, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'invalid source request' }));
+    return;
+  }
+
+  const result = functionFlowchart(real, isNaN(line) ? 1 : line);
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(result ?? { error: 'no function found' }));
 }
 
 function sendStatic(res: ServerResponse, config: ServerConfig, path: string): void {

@@ -11,10 +11,16 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
-          if (id.includes('reactflow') || id.includes('dagre') || id.includes('d3-')) return 'flow';
+          if (id.includes('reactflow') || id.includes('@dagrejs')) return 'flow';
           if (id.includes('html-to-image')) return 'export';
           if (id.includes('motion') || id.includes('framer')) return 'motion';
-          return 'vendor';
+          // only the statically-imported core libs go in vendor; everything else
+          // (notably the dynamically-imported mermaid) is left to Rollup so it
+          // lands in its own async chunk and is NOT in the initial bundle.
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|lucide-react|clsx|tailwind-merge)[\\/]/.test(id)) {
+            return 'vendor';
+          }
+          return undefined;
         },
       },
     },

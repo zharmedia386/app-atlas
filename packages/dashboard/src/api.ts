@@ -29,3 +29,11 @@ export async function fetchSequenceMermaid(route: string): Promise<string> {
   if (!res.ok) throw new Error('sequence export failed');
   return res.text();
 }
+
+export async function fetchFlow(file: string, line: number): Promise<{ name: string; mermaid: string }> {
+  const res = await fetch(`/api/flow?file=${encodeURIComponent(file)}&line=${line}`);
+  const body = await res.json() as { name?: string; mermaid?: string; error?: string };
+  if (!res.ok || body.error) throw new Error(body.error ?? 'flow fetch failed');
+  if (!body.name || !body.mermaid) throw new Error('invalid flow response');
+  return { name: body.name, mermaid: body.mermaid };
+}
