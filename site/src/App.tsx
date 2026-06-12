@@ -6,6 +6,7 @@ import HowItWorks from './components/HowItWorks';
 import McpSpotlight from './components/McpSpotlight';
 import Screenshots from './components/Screenshots';
 import Install from './components/Install';
+import Contribute from './components/Contribute';
 import Footer from './components/Footer';
 
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
           <McpSpotlight />
           <Screenshots />
           <Install />
+          <Contribute />
         </main>
         <Footer />
       </div>
