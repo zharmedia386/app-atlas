@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-06-12
+
+### Added
+- **Route sequence diagrams** — `routeSequence()` + `toMermaidSequence()` in core,
+  `/api/trace` + `export?format=sequence` server routes, and a sequence section in
+  the dashboard detail panel (ordered call chain + Copy Mermaid) for route nodes.
+
 ## [0.9.0] - 2026-06-12
 
 ### Added
