@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X, FileCode2, ArrowRightLeft, Copy, ArrowRight } from 'lucide-react';
-import type { GraphNode, RouteSequence, SourceSnippet } from '../types';
-import { fetchSequenceMermaid, fetchSource, fetchTrace } from '../api';
+import { X, FileCode2, ArrowRightLeft, Copy, ArrowRight, GitBranch } from 'lucide-react';
+import type { GraphNode, NodeType, RouteSequence, SourceSnippet } from '../types';
+import { fetchFlow, fetchSequenceMermaid, fetchSource, fetchTrace } from '../api';
 import { EDGE_KIND, NODE_KIND } from '../lib/nodeMeta';
 import { cn } from '../lib/utils';
+import { MermaidDiagram } from './MermaidDiagram';
 
 export function DetailPanel({
   node,
@@ -125,6 +126,10 @@ function PanelBody({
 
         {node.type === 'route' && <SequenceSection nodeId={node.id} nodeName={node.name} />}
 
+        {isFlowNode(node.type) && node.file && node.line && (
+          <FlowSection file={node.file} line={node.line} />
+        )}
+
         <div>
           <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
             Preview
@@ -184,6 +189,116 @@ async function copyText(text: string): Promise<void> {
   const ok = document.execCommand('copy');
   document.body.removeChild(ta);
   if (!ok) throw new Error('copy failed');
+}
+
+// ---------------------------------------------------------------------------
+// Flow section — rendered for function-backed nodes
+// ---------------------------------------------------------------------------
+
+const FLOW_NODE_TYPES = new Set<NodeType>(['controller', 'service', 'route', 'worker']);
+
+function isFlowNode(type: NodeType): boolean {
+  return FLOW_NODE_TYPES.has(type);
+}
+
+function FlowSection({ file, line }: { file: string; line: number }) {
+  const [mermaidCode, setMermaidCode] = useState<string | null>(null);
+  const [flowLoading, setFlowLoading] = useState(false);
+  const [flowError, setFlowError] = useState<string | null>(null);
+  const [copyState, setCopyState] = useState<CopyState>('idle');
+
+  useEffect(() => {
+    let cancelled = false;
+    setMermaidCode(null);
+    setFlowError(null);
+    setFlowLoading(true);
+
+    fetchFlow(file, line)
+      .then((data) => {
+        if (!cancelled) setMermaidCode(data.mermaid);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled)
+          setFlowError(err instanceof Error ? err.message : 'flow fetch failed');
+      })
+      .finally(() => {
+        if (!cancelled) setFlowLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [file, line]);
+
+  async function handleCopyMermaid() {
+    if (!mermaidCode) return;
+    setCopyState('copying');
+    try {
+      await copyText(mermaidCode);
+      setCopyState('copied');
+      setTimeout(() => setCopyState('idle'), 1500);
+    } catch {
+      setCopyState('error');
+      setTimeout(() => setCopyState('idle'), 2000);
+    }
+  }
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between">
+        <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+          <GitBranch size={13} />
+          Flow
+        </div>
+        {mermaidCode && (
+          <button
+            onClick={() => void handleCopyMermaid()}
+            disabled={copyState === 'copying'}
+            className={cn(
+              'flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors',
+              copyState === 'copying'
+                ? 'cursor-not-allowed text-faint'
+                : copyState === 'copied'
+                  ? 'text-[#2dd4bf]'
+                  : copyState === 'error'
+                    ? 'text-[#f87171]'
+                    : 'text-muted hover:bg-white/5 hover:text-fg',
+            )}
+            title="Copy flowchart as Mermaid"
+          >
+            <Copy size={11} strokeWidth={2} />
+            {copyState === 'copied'
+              ? 'Copied!'
+              : copyState === 'error'
+                ? 'Failed'
+                : copyState === 'copying'
+                  ? 'Copying…'
+                  : 'Copy Mermaid'}
+          </button>
+        )}
+      </div>
+
+      {flowLoading && (
+        <div className="overflow-hidden rounded-xl border border-line bg-[#06070a] p-4 font-mono text-xs text-faint">
+          Loading flowchart…
+        </div>
+      )}
+
+      {!flowLoading && flowError && (
+        <div className="overflow-hidden rounded-xl border border-line bg-[#06070a] p-4 font-mono text-xs text-[#f87171]">
+          {flowError}
+        </div>
+      )}
+
+      {!flowLoading && !flowError && mermaidCode && (
+        <MermaidDiagram code={mermaidCode} />
+      )}
+
+      {!flowLoading && !flowError && !mermaidCode && (
+        <div className="overflow-hidden rounded-xl border border-line bg-[#06070a] p-4 font-mono text-xs text-faint">
+          No flowchart available.
+        </div>
+      )}
+    </div>
+  );
 }
 
 function SequenceSection({ nodeId, nodeName }: { nodeId: string; nodeName: string }) {
