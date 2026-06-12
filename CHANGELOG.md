@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-06-12
+
+### Added
+- **AI architecture context** — `toAgentContext()` renders a deterministic
+  Markdown map of the app (overview, subsystems, routes, data, health).
+- **`appatlas context`** prints it; **`appatlas rules [--target …]`** writes/updates
+  `CLAUDE.md`, `.cursor/rules`, `.github/copilot-instructions.md`, `.windsurf`,
+  `AGENTS.md` with an idempotent block.
+- **`get_context`** MCP tool + dashboard **"Copy LLM context"** button.
+
 ## [0.6.0] - 2026-06-11
 
 ### Added
