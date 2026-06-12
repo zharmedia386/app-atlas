@@ -6,9 +6,11 @@ import { EDGE_KIND } from './lib/nodeMeta';
 const W = 240;
 const H = 72;
 
-export function toFlow(graph: Graph): { nodes: Node[]; edges: Edge[] } {
+export type RankDir = 'LR' | 'TB' | 'RL' | 'BT';
+
+export function toFlow(graph: Graph, rankdir: RankDir = 'LR'): { nodes: Node[]; edges: Edge[] } {
   const g = new dagre.graphlib.Graph();
-  g.setGraph({ rankdir: 'LR', nodesep: 36, ranksep: 110, marginx: 40, marginy: 40 });
+  g.setGraph({ rankdir, nodesep: 36, ranksep: 110, marginx: 40, marginy: 40 });
   g.setDefaultEdgeLabel(() => ({}));
 
   for (const n of graph.nodes) g.setNode(n.id, { width: W, height: H });

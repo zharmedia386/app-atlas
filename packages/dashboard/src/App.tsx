@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Telescope, GitBranch, Clock, AlertTriangle, Command } from 'lucide-react';
+import { Telescope, GitBranch, Clock, AlertTriangle, Command, Sun, Moon } from 'lucide-react';
 import type { Graph, GraphNode, NodeType } from './types';
 import { fetchGraph } from './api';
 import { StatBar } from './components/StatBar';
@@ -16,12 +16,45 @@ import { ComplianceView } from './components/ComplianceView';
 
 type View = 'graph' | 'health' | 'files' | 'compliance' | NodeType;
 
+const THEME_KEY = 'appatlas.theme';
+
+function getInitialTheme(): 'dark' | 'light' {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // localStorage unavailable
+  }
+  return 'dark';
+}
+
+function applyTheme(theme: 'dark' | 'light') {
+  const root = document.documentElement;
+  if (theme === 'light') {
+    root.classList.add('light');
+  } else {
+    root.classList.remove('light');
+  }
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // ignore
+  }
+}
+
 export function App() {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<GraphNode | null>(null);
   const [view, setView] = useState<View>('graph');
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [theme, setTheme] = useState<'dark' | 'light'>(getInitialTheme);
   const flowRef = useRef<HTMLDivElement>(null);
+
+  // Apply theme on mount and change
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     fetchGraph().then(setGraph).catch((e: Error) => setError(e.message));
@@ -44,6 +77,20 @@ export function App() {
     setView('graph');
   }
 
+  function handleFocus(id: string) {
+    setFocusId(id);
+    setView('graph');
+    setSelected(null);
+  }
+
+  function handleClearFocus() {
+    setFocusId(null);
+  }
+
+  function toggleTheme() {
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+  }
+
   return (
     <div className="relative h-screen w-screen overflow-hidden">
       <div className="atlas-bg" />
@@ -51,7 +98,13 @@ export function App() {
       <div className="atlas-grain" />
 
       <div className="relative z-10 flex h-full flex-col">
-        <Header graph={graph} view={view} containerRef={flowRef} />
+        <Header
+          graph={graph}
+          view={view}
+          containerRef={flowRef}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
 
         {error && (
           <CenterMsg icon={<AlertTriangle size={20} />} title="Could not load graph" detail={error} />
@@ -89,6 +142,9 @@ export function App() {
                     selected={selected}
                     onSelect={setSelected}
                     containerRef={flowRef}
+                    focusId={focusId}
+                    onFocus={handleFocus}
+                    onClearFocus={handleClearFocus}
                   />
                 ) : view === 'health' ? (
                   <HealthView graph={graph} />
@@ -107,7 +163,11 @@ export function App() {
                 )}
 
                 {/* DetailPanel overlays the main area */}
-                <DetailPanel node={selected} onClose={() => setSelected(null)} />
+                <DetailPanel
+                  node={selected}
+                  onClose={() => setSelected(null)}
+                  onFocus={handleFocus}
+                />
               </div>
             </motion.div>
           </>
@@ -124,10 +184,14 @@ function Header({
   graph,
   view,
   containerRef,
+  theme,
+  onToggleTheme,
 }: {
   graph: Graph | null;
   view: View;
   containerRef: React.RefObject<HTMLDivElement | null>;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
 }) {
   const root = graph?.root?.split('/').slice(-2).join('/');
   const scanned =
@@ -178,6 +242,16 @@ function Header({
             )}
           </div>
         )}
+
+        {/* Theme toggle */}
+        <button
+          onClick={onToggleTheme}
+          className="glass grid h-9 w-9 place-items-center rounded-xl text-muted transition-colors hover:text-fg"
+          title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          aria-label="Toggle theme"
+        >
+          {theme === 'dark' ? <Sun size={15} strokeWidth={2} /> : <Moon size={15} strokeWidth={2} />}
+        </button>
 
         {/* ⌘K hint button */}
         <button
