@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-06-12
+
+### Added
+- **File-dependency layer** — `graph.files` (import/export graph between local
+  files) with **circular-dependency detection** (Tarjan SCC). Surfaced via
+  `appatlas files`, the `get_file_graph` MCP tool, and a dashboard **Files** view
+  (cycles highlighted).
+
 ## [0.7.0] - 2026-06-12
 
 ### Added
