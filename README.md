@@ -129,6 +129,69 @@ Example output when violations are found:
 
 Violations are also available via the MCP `get_violations` tool and stored in `.appatlas/graph.json` as `graph.violations` after an `appatlas scan`.
 
+### Presets
+
+AppAtlas ships four reference-backed presets so you can `extends` a well-known pattern without inventing layer names from scratch.
+
+| Preset | Source | Layers |
+|---|---|---|
+| `clean` | Clean Architecture — Robert C. Martin (2017) | `entities`, `usecases`, `adapters`, `frameworks` |
+| `hexagonal` | Ports & Adapters — Alistair Cockburn (2005) | `domain`, `ports`, `adapters` |
+| `layered` | N-tier / Layered — Fowler, PoEAA (2002) | `presentation`, `application`, `data`, `domain` |
+| `nestjs` | NestJS conventions — NestJS official docs | `controllers`, `services`, `repositories` |
+
+**Use a preset in your config:**
+
+```js
+// appatlas.config.mjs
+export default {
+  include: ['src/**/*.ts'],
+  architecture: {
+    preset: 'clean',
+    // Optionally override a layer's globs or append extra rules:
+    layers: {
+      // Replace the preset's "entities" glob with your own path
+      entities: ['src/domain/entities/**'],
+    },
+    rules: [
+      // Add project-specific rules on top of the preset's rules
+      { from: 'adapters', forbid: ['usecases'], message: 'adapters must go through ports' },
+    ],
+  },
+};
+```
+
+**Use a preset directly from the CLI (no config file needed):**
+
+```bash
+appatlas check . --preset nestjs   # exits 0 or 1 like a normal check
+appatlas check . --preset layered
+appatlas check . --preset clean
+appatlas check . --preset hexagonal
+```
+
+**List all available presets:**
+
+```bash
+appatlas presets
+```
+
+Output:
+
+```
+Available architecture presets:
+
+  clean        Clean Architecture — Robert C. Martin (2017): dependency rule, layers point inward
+  hexagonal    Hexagonal / Ports & Adapters — Alistair Cockburn (2005): domain isolated from adapters
+  layered      Layered / N-tier — Fowler, PoEAA (2002): strict downward-only layer dependencies
+  nestjs       NestJS conventions — NestJS docs: controllers → services → repositories, no skipping
+
+Usage in config:  architecture: { preset: 'clean' }
+Usage in CLI:     appatlas check . --preset layered
+```
+
+Presets ship sensible default globs which you can override per project — user-supplied `layers` keys override preset keys by name, and user-supplied `rules` are appended after the preset's rules.
+
 ## VS Code extension
 
 `packages/vscode` — a VS Code extension that wraps the `appatlas` CLI and exposes four commands directly in the editor:
