@@ -37,3 +37,26 @@ export async function fetchFlow(file: string, line: number): Promise<{ name: str
   if (!body.name || !body.mermaid) throw new Error('invalid flow response');
   return { name: body.name, mermaid: body.mermaid };
 }
+
+export interface ProxyResponse {
+  status?: number;
+  statusText?: string;
+  headers?: Record<string, string>;
+  body?: string;
+  timeMs?: number;
+  error?: string;
+}
+
+export async function sendRequest(payload: {
+  method: string;
+  url: string;
+  headers?: Record<string, string>;
+  body?: string;
+}): Promise<ProxyResponse> {
+  const res = await fetch('/api/request', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return res.json() as Promise<ProxyResponse>;
+}

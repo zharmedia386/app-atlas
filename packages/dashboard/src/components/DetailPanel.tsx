@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X, FileCode2, ArrowRightLeft, Copy, ArrowRight, GitBranch } from 'lucide-react';
+import { X, FileCode2, ArrowRightLeft, Copy, ArrowRight, GitBranch, Send } from 'lucide-react';
 import type { GraphNode, NodeType, RouteSequence, SourceSnippet } from '../types';
-import { fetchFlow, fetchSequenceMermaid, fetchSource, fetchTrace } from '../api';
+import { fetchFlow, fetchSequenceMermaid, fetchSource, fetchTrace, sendRequest } from '../api';
+import type { ProxyResponse } from '../api';
 import { EDGE_KIND, NODE_KIND } from '../lib/nodeMeta';
 import { cn } from '../lib/utils';
 import { MermaidDiagram } from './MermaidDiagram';
@@ -126,6 +127,13 @@ function PanelBody({
 
         {node.type === 'route' && <SequenceSection nodeId={node.id} nodeName={node.name} />}
 
+        {node.type === 'route' && (
+          <ApiTestSection
+            method={typeof meta.method === 'string' ? meta.method : 'GET'}
+            path={typeof meta.path === 'string' ? meta.path : '/'}
+          />
+        )}
+
         {isFlowNode(node.type) && node.file && node.line && (
           <FlowSection file={node.file} line={node.line} />
         )}
@@ -159,6 +167,202 @@ function PanelBody({
         </div>
       </div>
     </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// API Test section — only rendered for route nodes
+// ---------------------------------------------------------------------------
+
+const BASE_URL_KEY = 'appatlas.baseUrl';
+
+function statusColor(status?: number): string {
+  if (!status) return '#f87171';
+  if (status >= 200 && status < 300) return '#34d399';
+  if (status >= 400 && status < 500) return '#fbbf24';
+  return '#f87171';
+}
+
+function prettyBody(raw: string): string {
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2);
+  } catch {
+    return raw;
+  }
+}
+
+function ApiTestSection({ method, path: initialPath }: { method: string; path: string }) {
+  const [baseUrl, setBaseUrl] = useState<string>(
+    () => localStorage.getItem(BASE_URL_KEY) ?? 'http://localhost:3000',
+  );
+  const [path, setPath] = useState(initialPath);
+  const [headersText, setHeadersText] = useState('');
+  const [bodyText, setBodyText] = useState('');
+  const [response, setResponse] = useState<ProxyResponse | null>(null);
+  const [sending, setSending] = useState(false);
+  const [headersHint, setHeadersHint] = useState<string | null>(null);
+
+  const showBody = method !== 'GET' && method !== 'HEAD';
+
+  function handleBaseUrlChange(val: string) {
+    setBaseUrl(val);
+    localStorage.setItem(BASE_URL_KEY, val);
+  }
+
+  async function handleSend() {
+    setHeadersHint(null);
+    setSending(true);
+    setResponse(null);
+
+    let parsedHeaders: Record<string, string> | undefined;
+    if (headersText.trim()) {
+      try {
+        parsedHeaders = JSON.parse(headersText) as Record<string, string>;
+      } catch {
+        setHeadersHint('Invalid JSON — headers ignored');
+      }
+    }
+
+    const url = baseUrl.replace(/\/+$/, '') + path;
+    try {
+      const result = await sendRequest({
+        method: method.toUpperCase(),
+        url,
+        headers: parsedHeaders,
+        body: showBody && bodyText.trim() ? bodyText : undefined,
+      });
+      setResponse(result);
+    } catch (err: unknown) {
+      setResponse({ error: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const inputCls = 'w-full rounded-lg border border-line bg-[#06070a] px-3 py-1.5 font-mono text-[11px] text-fg placeholder-faint focus:outline-none focus:border-[#4f8ef7]/60 transition-colors';
+  const labelCls = 'font-mono text-[9px] uppercase tracking-[0.16em] text-faint mb-1';
+
+  return (
+    <div>
+      {/* Section header */}
+      <div className="mb-3 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+        <Send size={13} />
+        API Test
+      </div>
+
+      <div className="space-y-2">
+        {/* Base URL */}
+        <div>
+          <div className={labelCls}>Base URL</div>
+          <input
+            className={inputCls}
+            value={baseUrl}
+            onChange={(e) => handleBaseUrlChange(e.target.value)}
+            placeholder="http://localhost:3000"
+            spellCheck={false}
+          />
+        </div>
+
+        {/* Method + Path row */}
+        <div className="flex gap-2">
+          <div
+            className="shrink-0 self-end rounded-lg border border-line bg-[#06070a] px-3 py-1.5 font-mono text-[11px] font-semibold"
+            style={{ color: method === 'GET' ? '#34d399' : method === 'POST' ? '#fbbf24' : method === 'DELETE' ? '#f87171' : '#818cf8' }}
+          >
+            {method.toUpperCase()}
+          </div>
+          <div className="flex-1">
+            <div className={labelCls}>Path</div>
+            <input
+              className={inputCls}
+              value={path}
+              onChange={(e) => setPath(e.target.value)}
+              placeholder="/resource/:id"
+              spellCheck={false}
+            />
+          </div>
+        </div>
+
+        {/* Headers */}
+        <div>
+          <div className={labelCls}>Headers (JSON)</div>
+          <textarea
+            className={cn(inputCls, 'resize-none')}
+            rows={2}
+            value={headersText}
+            onChange={(e) => setHeadersText(e.target.value)}
+            placeholder='{"Authorization": "Bearer token"}'
+            spellCheck={false}
+          />
+          {headersHint && (
+            <div className="mt-0.5 font-mono text-[9px] text-[#fbbf24]">{headersHint}</div>
+          )}
+        </div>
+
+        {/* Body — only for non-GET/HEAD */}
+        {showBody && (
+          <div>
+            <div className={labelCls}>Body</div>
+            <textarea
+              className={cn(inputCls, 'resize-none')}
+              rows={3}
+              value={bodyText}
+              onChange={(e) => setBodyText(e.target.value)}
+              placeholder='{"key": "value"}'
+              spellCheck={false}
+            />
+          </div>
+        )}
+
+        {/* Send button */}
+        <button
+          onClick={() => void handleSend()}
+          disabled={sending}
+          className={cn(
+            'flex w-full items-center justify-center gap-2 rounded-lg border border-[#4f8ef7]/30 bg-[#4f8ef7]/10 px-3 py-2 font-mono text-[11px] font-semibold text-[#4f8ef7] transition-colors',
+            sending ? 'cursor-not-allowed opacity-50' : 'hover:bg-[#4f8ef7]/20',
+          )}
+        >
+          <Send size={11} strokeWidth={2} />
+          {sending ? 'Sending…' : 'Send'}
+        </button>
+      </div>
+
+      {/* Response area */}
+      {response && (
+        <div className="mt-3 overflow-hidden rounded-xl border border-line bg-[#06070a]">
+          {response.error ? (
+            <div className="p-3">
+              <div className="font-mono text-[10px] uppercase tracking-widest text-[#f87171]">Error</div>
+              <div className="mt-1 font-mono text-[11px] text-[#f87171]">{response.error}</div>
+              {response.timeMs != null && (
+                <div className="mt-1 font-mono text-[9px] text-faint">{response.timeMs}ms</div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 border-b border-line/60 px-3 py-2">
+                <span
+                  className="font-mono text-[13px] font-bold"
+                  style={{ color: statusColor(response.status) }}
+                >
+                  {response.status}
+                </span>
+                <span className="font-mono text-[10px] text-muted">{response.statusText}</span>
+                {response.timeMs != null && (
+                  <span className="ml-auto font-mono text-[9px] text-faint">{response.timeMs}ms</span>
+                )}
+              </div>
+              {response.body != null && (
+                <pre className="max-h-[200px] overflow-auto p-3 font-mono text-[10.5px] leading-relaxed text-[#cdd3e1] whitespace-pre-wrap break-all">
+                  {prettyBody(response.body)}
+                </pre>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
