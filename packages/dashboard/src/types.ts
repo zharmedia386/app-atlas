@@ -77,5 +77,28 @@ export interface Graph {
   nodes: GraphNode[]; edges: GraphEdge[];
   stats: Record<NodeType, number>;
   health?: HealthReport;
+  files?: FileGraph;
 }
 export interface SourceSnippet { file: string; from: number; snippet: string; }
+
+// ---- File-dependency graph types (mirrored from core/src/file-deps.ts) ------
+
+export interface FileNode {
+  id: string;
+  path: string;
+  loc: number;
+  imports: number;
+  exports: number;
+}
+
+export interface FileEdge {
+  id: string;
+  source: string;
+  target: string;
+}
+
+export interface FileGraph {
+  nodes: FileNode[];
+  edges: FileEdge[];
+  cycles: string[][];
+}

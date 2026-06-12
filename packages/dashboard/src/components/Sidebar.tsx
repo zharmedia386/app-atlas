@@ -1,9 +1,9 @@
-import { Network, Activity } from 'lucide-react';
+import { Network, Activity, FolderTree } from 'lucide-react';
 import type { Graph, NodeType } from '../types';
 import { NODE_KIND } from '../lib/nodeMeta';
 import { cn } from '../lib/utils';
 
-type View = 'graph' | 'health' | NodeType;
+type View = 'graph' | 'health' | 'files' | NodeType;
 
 const NODE_ORDER: NodeType[] = [
   'route', 'controller', 'service', 'table', 'event', 'queue', 'worker',
@@ -52,6 +52,21 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
         onClick={() => onViewChange('health')}
       />
 
+      {/* Files view item */}
+      <SidebarItem
+        label="Files"
+        icon={<FolderTree size={15} strokeWidth={2} />}
+        color="#2dd4bf"
+        isActive={view === 'files'}
+        badge={
+          (graph.files?.cycles.length ?? 0) > 0
+            ? graph.files!.cycles.length
+            : undefined
+        }
+        badgeColor="#f87171"
+        onClick={() => onViewChange('files')}
+      />
+
       {activeTypes.length > 0 && (
         <div className="mx-2 my-1.5 border-t border-line" />
       )}
@@ -82,11 +97,14 @@ interface SidebarItemProps {
   count?: number;
   /** A small alert badge (e.g. hotspot count) shown in the accent color */
   badge?: number;
+  /** Override the badge's accent colour (defaults to `color`) */
+  badgeColor?: string;
   isActive: boolean;
   onClick: () => void;
 }
 
-function SidebarItem({ label, icon, color, count, badge, isActive, onClick }: SidebarItemProps) {
+function SidebarItem({ label, icon, color, count, badge, badgeColor, isActive, onClick }: SidebarItemProps) {
+  const resolvedBadgeColor = badgeColor ?? color;
   return (
     <button
       onClick={onClick}
@@ -130,9 +148,9 @@ function SidebarItem({ label, icon, color, count, badge, isActive, onClick }: Si
         <span
           className="rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums"
           style={{
-            background: `${color}22`,
-            color,
-            border: `1px solid ${color}40`,
+            background: `${resolvedBadgeColor}22`,
+            color: resolvedBadgeColor,
+            border: `1px solid ${resolvedBadgeColor}40`,
           }}
         >
           {badge}
