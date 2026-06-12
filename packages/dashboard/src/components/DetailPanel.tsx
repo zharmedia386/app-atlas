@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X, FileCode2, ArrowRightLeft } from 'lucide-react';
-import type { GraphNode, SourceSnippet } from '../types';
-import { fetchSource } from '../api';
-import { NODE_KIND } from '../lib/nodeMeta';
+import { X, FileCode2, ArrowRightLeft, Copy, ArrowRight } from 'lucide-react';
+import type { GraphNode, RouteSequence, SourceSnippet } from '../types';
+import { fetchSequenceMermaid, fetchSource, fetchTrace } from '../api';
+import { EDGE_KIND, NODE_KIND } from '../lib/nodeMeta';
+import { cn } from '../lib/utils';
 
 export function DetailPanel({
   node,
@@ -122,6 +123,8 @@ function PanelBody({
           </Row>
         )}
 
+        {node.type === 'route' && <SequenceSection nodeId={node.id} nodeName={node.name} />}
+
         <div>
           <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
             Preview
@@ -153,6 +156,214 @@ function PanelBody({
     </>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Sequence section — only rendered for route nodes
+// ---------------------------------------------------------------------------
+
+type CopyState = 'idle' | 'copying' | 'copied' | 'error';
+
+async function copyText(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      /* fall through to legacy path */
+    }
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.top = '0';
+  ta.style.left = '0';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(ta);
+  if (!ok) throw new Error('copy failed');
+}
+
+function SequenceSection({ nodeId, nodeName }: { nodeId: string; nodeName: string }) {
+  const [seq, setSeq] = useState<RouteSequence | null>(null);
+  const [seqLoading, setSeqLoading] = useState(false);
+  const [copyState, setCopyState] = useState<CopyState>('idle');
+  // Track which id we last successfully fetched — avoids double-fetch on re-render
+  const fetchedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSeq(null);
+    setSeqLoading(true);
+    fetchedRef.current = null;
+
+    async function load() {
+      // Try by id first; fall back to name if the server returns an error
+      let result: RouteSequence | null = null;
+      try {
+        result = await fetchTrace(nodeId);
+      } catch {
+        try {
+          result = await fetchTrace(nodeName);
+        } catch {
+          result = null;
+        }
+      }
+      if (!cancelled) {
+        setSeq(result);
+        setSeqLoading(false);
+        fetchedRef.current = nodeId;
+      }
+    }
+
+    void load();
+    return () => { cancelled = true; };
+  }, [nodeId, nodeName]);
+
+  async function handleCopyMermaid() {
+    setCopyState('copying');
+    try {
+      // Try by id, fall back to name
+      let text: string;
+      try {
+        text = await fetchSequenceMermaid(nodeId);
+      } catch {
+        text = await fetchSequenceMermaid(nodeName);
+      }
+      await copyText(text);
+      setCopyState('copied');
+      setTimeout(() => setCopyState('idle'), 1500);
+    } catch {
+      setCopyState('error');
+      setTimeout(() => setCopyState('idle'), 2000);
+    }
+  }
+
+  return (
+    <div>
+      {/* Section header row */}
+      <div className="mb-2 flex items-center justify-between">
+        <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-faint">
+          <ArrowRight size={13} />
+          Sequence
+        </div>
+        <button
+          onClick={handleCopyMermaid}
+          disabled={copyState === 'copying'}
+          className={cn(
+            'flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors',
+            copyState === 'copying'
+              ? 'cursor-not-allowed text-faint'
+              : copyState === 'copied'
+                ? 'text-[#2dd4bf]'
+                : copyState === 'error'
+                  ? 'text-[#f87171]'
+                  : 'text-muted hover:bg-white/5 hover:text-fg',
+          )}
+          title="Copy sequence as Mermaid"
+        >
+          <Copy size={11} strokeWidth={2} />
+          {copyState === 'copied'
+            ? 'Copied!'
+            : copyState === 'error'
+              ? 'Failed'
+              : copyState === 'copying'
+                ? 'Copying…'
+                : 'Copy Mermaid'}
+        </button>
+      </div>
+
+      {/* Content card */}
+      <div className="overflow-hidden rounded-xl border border-line bg-[#06070a]">
+        {seqLoading && (
+          <div className="p-4 font-mono text-xs text-faint">Loading call chain…</div>
+        )}
+
+        {!seqLoading && seq && seq.messages.length === 0 && (
+          <div className="p-4 font-mono text-xs text-faint">
+            No downstream calls traced.
+          </div>
+        )}
+
+        {!seqLoading && seq && seq.messages.length > 0 && (
+          <div className="p-3 space-y-1">
+            {/* Entry point label */}
+            <div className="mb-2 flex items-center gap-2 pb-2 border-b border-line/60">
+              <ParticipantDot node={seq.route} />
+              <span className="font-mono text-[11px] text-fg truncate">{seq.route.name}</span>
+              <span className="ml-auto font-mono text-[9px] uppercase tracking-widest text-[#2dd4bf]/70">entry</span>
+            </div>
+
+            {/* Message flow */}
+            {seq.messages.map((msg, i) => {
+              const fromNode = seq.participants.find((p) => p.id === msg.from);
+              const toNode = seq.participants.find((p) => p.id === msg.to);
+              const edgeColor = EDGE_KIND[msg.relation]?.color ?? '#565d70';
+
+              return (
+                <div
+                  key={i}
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/[0.03]"
+                >
+                  {/* From participant */}
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    {fromNode && <ParticipantDot node={fromNode} />}
+                    <span className="truncate font-mono text-[10.5px] text-muted">
+                      {fromNode?.name ?? msg.from}
+                    </span>
+                  </div>
+
+                  {/* Arrow + relation label */}
+                  <div className="flex shrink-0 flex-col items-center gap-0.5">
+                    <span
+                      className="font-mono text-[8.5px] uppercase tracking-widest"
+                      style={{ color: edgeColor }}
+                    >
+                      {msg.relation}
+                    </span>
+                    <span style={{ color: edgeColor }} className="text-xs leading-none">→</span>
+                  </div>
+
+                  {/* To participant */}
+                  <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+                    <span className="truncate text-right font-mono text-[10.5px] text-muted">
+                      {toNode?.name ?? msg.to}
+                    </span>
+                    {toNode && <ParticipantDot node={toNode} />}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {!seqLoading && !seq && (
+          <div className="p-4 font-mono text-xs text-faint">
+            Could not load call chain.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A small colored dot representing a node's type */
+function ParticipantDot({ node }: { node: GraphNode }) {
+  const kind = NODE_KIND[node.type];
+  return (
+    <span
+      className="inline-block h-2 w-2 shrink-0 rounded-full"
+      style={{ background: kind.color }}
+      title={kind.label}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Shared layout helper
+// ---------------------------------------------------------------------------
 
 function Row({
   icon,

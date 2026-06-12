@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync, existsSync, statSync, realpathSync, watchFile } from 'node:fs';
 import { join, resolve, extname, relative, isAbsolute } from 'node:path';
-import { toMermaid, toAgentContext } from '@appatlas/core';
+import { toMermaid, toAgentContext, routeSequence, toMermaidSequence } from '@appatlas/core';
 
 export interface ServerConfig {
   root: string;
@@ -54,6 +54,7 @@ export function createDashboardServer(config: ServerConfig) {
     if (path === '/api/graph') return sendGraph(res, config);
     if (path === '/api/source') return sendSource(res, config, url);
     if (path === '/api/export') return sendExport(res, config, url);
+    if (path === '/api/trace') return sendTrace(res, config, url);
     if (path === '/api/events') return sendEvents(res, sseClients);
     return sendStatic(res, config, path);
   });
@@ -103,8 +104,37 @@ function sendExport(res: ServerResponse, config: ServerConfig, url: URL): void {
     res.end(toAgentContext(JSON.parse(raw)));
     return;
   }
+  if (format === 'sequence') {
+    const route = url.searchParams.get('route');
+    if (!route) {
+      res.writeHead(400, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: 'missing required param: route' }));
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end(toMermaidSequence(JSON.parse(raw), route));
+    return;
+  }
   res.writeHead(400, { 'content-type': 'application/json' });
   res.end(JSON.stringify({ error: `unknown format: ${format}` }));
+}
+
+function sendTrace(res: ServerResponse, config: ServerConfig, url: URL): void {
+  if (!existsSync(config.graphFile)) {
+    res.writeHead(404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'No graph found. Run `appatlas scan` first.' }));
+    return;
+  }
+  const route = url.searchParams.get('route');
+  if (!route) {
+    res.writeHead(400, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'missing required param: route' }));
+    return;
+  }
+  const graph = JSON.parse(readFileSync(config.graphFile, 'utf8'));
+  const seq = routeSequence(graph, route);
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(seq ?? { error: 'route not found' }));
 }
 
 function sendSource(res: ServerResponse, config: ServerConfig, url: URL): void {

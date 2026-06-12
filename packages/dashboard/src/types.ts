@@ -93,6 +93,12 @@ export interface Graph {
 }
 export interface SourceSnippet { file: string; from: number; snippet: string; }
 
+export interface RouteSequence {
+  route: GraphNode;
+  participants: GraphNode[];
+  messages: { from: string; to: string; relation: EdgeType }[];
+}
+
 // ---- File-dependency graph types (mirrored from core/src/file-deps.ts) ------
 
 export interface FileNode {
