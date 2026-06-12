@@ -9,6 +9,7 @@ import { runFiles } from './commands/files.js';
 import { runDiff } from './commands/diff.js';
 import { runContext } from './commands/context.js';
 import { runRules } from './commands/rules.js';
+import { runCheck } from './commands/check.js';
 
 const program = new Command();
 program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.8.0');
@@ -96,6 +97,14 @@ program
   .option('-t, --target <target>', 'target: claude | cursor | copilot | windsurf | agents | all', 'all')
   .action(async (path: string, opts: { target: string }) => {
     await runRules(path, opts);
+  });
+
+program
+  .command('check')
+  .argument('[path]', 'project root to check', '.')
+  .description('Check architecture rules defined in appatlas.config and exit 1 if violations are found (CI-friendly)')
+  .action(async (path: string) => {
+    process.exit(await runCheck(path));
   });
 
 program.parseAsync().catch((err: unknown) => {
