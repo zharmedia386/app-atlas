@@ -9,7 +9,7 @@ import { runFiles } from './commands/files.js';
 import { runDiff } from './commands/diff.js';
 import { runContext } from './commands/context.js';
 import { runRules } from './commands/rules.js';
-import { runCheck } from './commands/check.js';
+import { runCheck, runPresets } from './commands/check.js';
 
 const program = new Command();
 program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.11.0');
@@ -103,8 +103,16 @@ program
   .command('check')
   .argument('[path]', 'project root to check', '.')
   .description('Check architecture rules defined in appatlas.config and exit 1 if violations are found (CI-friendly)')
-  .action(async (path: string) => {
-    process.exit(await runCheck(path));
+  .option('--preset <name>', 'use a built-in architecture preset (clean|hexagonal|layered|nestjs)')
+  .action(async (path: string, opts: { preset?: string }) => {
+    process.exit(await runCheck(path, { preset: opts.preset }));
+  });
+
+program
+  .command('presets')
+  .description('List available reference-backed architecture presets')
+  .action(() => {
+    runPresets();
   });
 
 program.parseAsync().catch((err: unknown) => {
