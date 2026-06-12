@@ -23,6 +23,7 @@ export async function runMcp(pathArg: string): Promise<void> {
     include: config.include,
     exclude: config.exclude,
     generatedAt: new Date().toISOString(),
+    architecture: config.architecture,
   });
 
   // Log only to stderr — stdout is reserved for the MCP protocol
@@ -236,6 +237,23 @@ export async function runMcp(pathArg: string): Promise<void> {
     () => {
       return {
         content: [{ type: 'text', text: JSON.stringify(graph.files ?? null, null, 2) }],
+      };
+    },
+  );
+
+  // ---- tool: get_violations -----------------------------------------------
+  server.registerTool(
+    'get_violations',
+    {
+      description:
+        'Return all architecture rule violations detected in the scanned project. ' +
+        'Violations are produced when file imports break the layer dependency rules ' +
+        'configured in appatlas.config under `architecture`. ' +
+        'Returns an empty array if no rules are configured or no violations are found.',
+    },
+    () => {
+      return {
+        content: [{ type: 'text', text: JSON.stringify(graph.violations ?? [], null, 2) }],
       };
     },
   );

@@ -1,12 +1,14 @@
 import { pathToFileURL } from 'node:url';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import type { ArchConfig } from '@appatlas/core';
 
 export interface AppAtlasConfig {
   include: string[];
   exclude: string[];
   route: string;
   outDir: string;
+  architecture?: ArchConfig;
 }
 
 const DEFAULTS: AppAtlasConfig = {

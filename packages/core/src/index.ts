@@ -14,3 +14,5 @@ export { fileDependencies } from './file-deps.js';
 export type { FileGraph, FileNode, FileEdge } from './file-deps.js';
 export { diffGraphs } from './diff.js';
 export type { GraphDiff, ChangedNode, BreakingChange, DiffSummary } from './diff.js';
+export { checkArchitecture, globToRegExp } from './architecture.js';
+export type { ArchConfig, ArchRule, ArchViolation } from './architecture.js';

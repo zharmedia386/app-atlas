@@ -1,4 +1,15 @@
-// Keep in sync with packages/core/src/types.ts and packages/core/src/health.ts
+// Keep in sync with packages/core/src/types.ts, packages/core/src/health.ts, and packages/core/src/architecture.ts
+
+// ---- Architecture compliance types (mirrored from core/src/architecture.ts) -
+
+export interface ArchViolation {
+  from: string;
+  to: string;
+  fromLayer: string;
+  toLayer: string;
+  rule: string;
+  message?: string;
+}
 
 // ---- Health report types (mirrored from core/src/health.ts) ----------------
 
@@ -78,6 +89,7 @@ export interface Graph {
   stats: Record<NodeType, number>;
   health?: HealthReport;
   files?: FileGraph;
+  violations?: ArchViolation[];
 }
 export interface SourceSnippet { file: string; from: number; snippet: string; }
 

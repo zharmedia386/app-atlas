@@ -16,11 +16,14 @@ import { RouteDepsAdapter } from './adapters/route-deps.js';
 import { buildGraph } from './graph-builder.js';
 import { analyzeHealth } from './health.js';
 import { fileDependencies } from './file-deps.js';
+import { checkArchitecture } from './architecture.js';
+import type { ArchConfig } from './architecture.js';
 import type { Adapter } from './adapters/adapter.js';
 import type { Graph } from './types.js';
 
 export interface ScanOptions extends ScannerOptions {
   generatedAt?: string;
+  architecture?: ArchConfig;
 }
 
 export function scan(root: string, options: ScanOptions = {}): Graph {
@@ -54,5 +57,8 @@ export function scan(root: string, options: ScanOptions = {}): Graph {
   const graph = buildGraph({ root, nodes, edges, generatedAt: options.generatedAt });
   graph.health = analyzeHealth(project, graph, root);
   graph.files = fileDependencies(project, root);
+  if (options.architecture && graph.files) {
+    graph.violations = checkArchitecture(graph.files, options.architecture);
+  }
   return graph;
 }

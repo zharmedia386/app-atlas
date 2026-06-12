@@ -10,6 +10,7 @@ export async function runScan(pathArg: string): Promise<string> {
     include: config.include,
     exclude: config.exclude,
     generatedAt: new Date().toISOString(),
+    architecture: config.architecture,
   });
   const outDir = join(root, config.outDir);
   mkdirSync(outDir, { recursive: true });

@@ -59,6 +59,7 @@ pnpm atlas mcp   path/to/your/app          # MCP server for AI agents
 - `appatlas watch [path] [--port 3000]` — scan + serve, then re-scan on file change and live-reload the dashboard
 - `appatlas export <mermaid|json> [path] [--out file]` — export the graph
 - `appatlas files [path]` — print the file import graph: file/edge counts, circular dependencies, and the top 5 most-imported files
+- `appatlas check [path]` — check architecture rules; prints violations and exits 1 if any are found (CI-friendly)
 
 ## Config (optional)
 
@@ -72,6 +73,52 @@ export default {
   outDir: '.appatlas',
 };
 ```
+
+## Architecture rules
+
+Add an `architecture` block to your config to enforce layer dependency rules. Run `appatlas check` in CI to fail the build on violations.
+
+```js
+// appatlas.config.mjs
+export default {
+  include: ['src/**/*.ts'],
+  architecture: {
+    // Assign files to named layers via glob patterns (first match wins)
+    layers: {
+      controllers: ['**/*.controller.ts'],
+      services:    ['**/*.service.ts'],
+      repositories: ['**/*.repository.ts'],
+    },
+    rules: [
+      // services may import repositories but must NOT import controllers
+      { from: 'services',    forbid: ['controllers'], message: 'services must not import controllers' },
+      // controllers may only import services and other controllers
+      { from: 'controllers', allow:  ['controllers', 'services'] },
+    ],
+  },
+};
+```
+
+Each rule targets files in the `from` layer and evaluates every outgoing import edge:
+
+- **`forbid`** — violation when the target file belongs to any of the listed layers.
+- **`allow`** — violation when the target file belongs to a *different* layer that is **not** in the allow list (same-layer imports are always allowed).
+
+Run the check:
+
+```bash
+appatlas check          # exits 0 (no violations) or 1 (violations found)
+```
+
+Example output when violations are found:
+
+```
+✗ src/users/users.service.ts → src/users/users.controller.ts  [services → controllers] services must not import controllers
+
+1 violation(s)
+```
+
+Violations are also available via the MCP `get_violations` tool and stored in `.appatlas/graph.json` as `graph.violations` after an `appatlas scan`.
 
 ## Packages
 
@@ -123,6 +170,7 @@ The server scans the project fresh on startup (no prior `appatlas scan` required
 | `get_health` | Full code-health report: cyclomatic complexity hotspots, god files, orphan nodes, N+1 hints |
 | `get_context` | Deterministic Markdown architecture context — overview, subsystems, routes, data, health. Paste directly into AI system prompts. |
 | `get_file_graph` | File-level import/export graph: all source file nodes (path, LOC, import/export counts), directed import edges, and circular-dependency cycles |
+| `get_violations` | All architecture rule violations (layer dependency breaches) detected by the rules configured in `appatlas.config`. Returns `[]` if no rules are configured or no violations found. |
 
 ### Prompts
 
