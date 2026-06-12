@@ -7,7 +7,7 @@ import type { Graph } from '../src/types.js';
  *   GET /api/projects --dependsOn--> ProjectsService --queries--> table:project
  */
 const graph: Graph = {
-  version: '0.11.0',
+  version: '0.12.0',
   generatedAt: '2026-01-01T00:00:00.000Z',
   root: '/app',
   nodes: [

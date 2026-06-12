@@ -16,7 +16,7 @@ function makeProject(): Project {
 
 function makeGraph(extra: Partial<Graph> = {}): Graph {
   return {
-    version: '0.11.0',
+    version: '0.12.0',
     generatedAt: new Date(0).toISOString(),
     root: fixtureDir,
     nodes: [],
