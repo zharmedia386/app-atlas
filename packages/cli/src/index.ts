@@ -12,7 +12,7 @@ import { runRules } from './commands/rules.js';
 import { runCheck } from './commands/check.js';
 
 const program = new Command();
-program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.10.0');
+program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.11.0');
 
 program
   .command('scan')
