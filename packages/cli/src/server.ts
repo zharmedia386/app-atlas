@@ -3,6 +3,29 @@ import { readFileSync, existsSync, statSync, realpathSync, watchFile } from 'nod
 import { join, resolve, extname, relative, isAbsolute } from 'node:path';
 import { toMermaid, toAgentContext, routeSequence, toMermaidSequence, functionFlowchart } from '@appatlas/core';
 
+// ---------------------------------------------------------------------------
+// Local-target guard — used by the proxy endpoint
+// ---------------------------------------------------------------------------
+
+const PRIVATE_IPV4 = /^(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/;
+
+/** Returns true only when the URL targets a local / private address. */
+export function isLocalTarget(urlString: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(urlString);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+  // URL.hostname strips the brackets from IPv6 literals, so [::1] → ::1
+  const h = parsed.hostname;
+  if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '::1' || h === '[::1]') return true;
+  if (h.endsWith('.local') || h.endsWith('.test')) return true;
+  if (PRIVATE_IPV4.test(h)) return true;
+  return false;
+}
+
 export interface ServerConfig {
   root: string;
   graphFile: string;
@@ -51,6 +74,7 @@ export function createDashboardServer(config: ServerConfig) {
   return createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', `http://${config.host}:${config.port}`);
     const path = url.pathname;
+    if (req.method === 'POST' && path === '/api/request') return sendRequest(req, res);
     if (path === '/api/graph') return sendGraph(res, config);
     if (path === '/api/source') return sendSource(res, config, url);
     if (path === '/api/export') return sendExport(res, config, url);
@@ -59,6 +83,102 @@ export function createDashboardServer(config: ServerConfig) {
     if (path === '/api/events') return sendEvents(res, sseClients);
     return sendStatic(res, config, path);
   });
+}
+
+// ---------------------------------------------------------------------------
+// API proxy — forwards requests to local addresses only
+// ---------------------------------------------------------------------------
+
+const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
+const BODY_LIMIT = 100 * 1024; // 100 KB response body cap
+
+function readBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function json(res: ServerResponse, status: number, body: unknown): void {
+  const text = JSON.stringify(body);
+  res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(text) });
+  res.end(text);
+}
+
+async function sendRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  try {
+    let payload: { method?: unknown; url?: unknown; headers?: unknown; body?: unknown };
+    try {
+      payload = JSON.parse(await readBody(req)) as typeof payload;
+    } catch {
+      json(res, 400, { error: 'invalid JSON body' });
+      return;
+    }
+
+    const method = (typeof payload.method === 'string' ? payload.method.toUpperCase() : '');
+    if (!ALLOWED_METHODS.has(method)) {
+      json(res, 400, { error: `method not allowed: ${payload.method ?? '(missing)'}` });
+      return;
+    }
+
+    const targetUrl = typeof payload.url === 'string' ? payload.url : '';
+    if (!isLocalTarget(targetUrl)) {
+      json(res, 403, { error: 'target not allowed (local addresses only)' });
+      return;
+    }
+
+    const reqHeaders: Record<string, string> = {};
+    if (payload.headers && typeof payload.headers === 'object' && !Array.isArray(payload.headers)) {
+      for (const [k, v] of Object.entries(payload.headers as Record<string, unknown>)) {
+        if (typeof v === 'string') reqHeaders[k] = v;
+      }
+    }
+
+    const hasBody = method !== 'GET' && method !== 'HEAD';
+    const fetchBody = hasBody && payload.body != null
+      ? (typeof payload.body === 'string' ? payload.body : JSON.stringify(payload.body))
+      : undefined;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
+    const t0 = Date.now();
+
+    try {
+      const upstream = await fetch(targetUrl, {
+        method,
+        headers: reqHeaders,
+        body: fetchBody,
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      const timeMs = Date.now() - t0;
+
+      const responseHeaders: Record<string, string> = {};
+      upstream.headers.forEach((value, key) => { responseHeaders[key] = value; });
+
+      const rawBody = await upstream.text();
+      const body = rawBody.length > BODY_LIMIT ? rawBody.slice(0, BODY_LIMIT) + '\n[truncated]' : rawBody;
+
+      json(res, 200, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers: responseHeaders,
+        body,
+        timeMs,
+      });
+    } catch (err: unknown) {
+      clearTimeout(timer);
+      const timeMs = Date.now() - t0;
+      const message = err instanceof Error ? err.message : String(err);
+      json(res, 200, { error: message, timeMs });
+    }
+  } catch (err: unknown) {
+    // Last-resort — never crash the server
+    const message = err instanceof Error ? err.message : 'internal error';
+    json(res, 500, { error: message });
+  }
 }
 
 function sendEvents(res: ServerResponse, clients: Set<ServerResponse>): void {
