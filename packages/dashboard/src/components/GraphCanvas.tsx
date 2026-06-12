@@ -1,17 +1,20 @@
-import { useMemo, useState, type RefObject, type Ref } from 'react';
+import { useMemo, useState, useCallback, type RefObject, type Ref } from 'react';
 import ReactFlow, {
   Background,
   BackgroundVariant,
   Controls,
   MiniMap,
+  useReactFlow,
+  ReactFlowProvider,
   type Node,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { Search } from 'lucide-react';
+import { Search, X, LayoutGrid } from 'lucide-react';
 import type { Graph, GraphNode, NodeType } from '../types';
-import { toFlow } from '../layout';
+import { toFlow, type RankDir } from '../layout';
 import { AtlasNode } from './CustomNode';
 import { NODE_KIND } from '../lib/nodeMeta';
+import { cn } from '../lib/utils';
 
 const nodeTypes = { atlas: AtlasNode };
 const ORDER: NodeType[] = [
@@ -19,16 +22,73 @@ const ORDER: NodeType[] = [
   'guard', 'interceptor', 'pipe', 'middleware',
 ];
 
+const LAYOUT_OPTIONS: { value: RankDir; label: string }[] = [
+  { value: 'LR', label: 'LR' },
+  { value: 'TB', label: 'TB' },
+  { value: 'RL', label: 'RL' },
+  { value: 'BT', label: 'BT' },
+];
+
 interface GraphCanvasProps {
   graph: Graph;
   selected: GraphNode | null;
   onSelect: (node: GraphNode | null) => void;
   containerRef: RefObject<HTMLDivElement | null> | Ref<HTMLDivElement>;
+  focusId: string | null;
+  onFocus: (id: string) => void;
+  onClearFocus: () => void;
 }
 
-export function GraphCanvas({ graph, selected, onSelect, containerRef }: GraphCanvasProps) {
-  const base = useMemo(() => toFlow(graph), [graph]);
+/** BFS from startId over edges, returns all reachable node ids (inclusive). */
+function computeDownstreamSet(graph: Graph, startId: string): Set<string> {
+  const reachable = new Set<string>([startId]);
+  const queue = [startId];
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const edge of graph.edges) {
+      if (edge.source === current && !reachable.has(edge.target)) {
+        reachable.add(edge.target);
+        queue.push(edge.target);
+      }
+    }
+  }
+  return reachable;
+}
+
+function GraphCanvasInner({
+  graph,
+  selected,
+  onSelect,
+  containerRef,
+  focusId,
+  onClearFocus,
+}: GraphCanvasProps) {
   const [query, setQuery] = useState('');
+  const [rankdir, setRankdir] = useState<RankDir>('LR');
+  const { fitView } = useReactFlow();
+
+  const base = useMemo(() => toFlow(graph, rankdir), [graph, rankdir]);
+
+  // When rankdir changes we want to re-fit
+  const handleRankdirChange = useCallback(
+    (dir: RankDir) => {
+      setRankdir(dir);
+      // fitView runs after the next render via setTimeout
+      setTimeout(() => { void fitView({ duration: 400, padding: 0.2 }); }, 50);
+    },
+    [fitView],
+  );
+
+  // Focused node name for the chip
+  const focusedNodeName = useMemo(() => {
+    if (!focusId) return null;
+    return graph.nodes.find((n) => n.id === focusId)?.name ?? focusId;
+  }, [graph, focusId]);
+
+  const downstreamSet = useMemo(
+    () => (focusId ? computeDownstreamSet(graph, focusId) : null),
+    [graph, focusId],
+  );
 
   const { nodes, edges } = useMemo(() => {
     const withSelected = base.nodes.map((n) => ({
@@ -36,34 +96,44 @@ export function GraphCanvas({ graph, selected, onSelect, containerRef }: GraphCa
       selected: selected?.id === n.id,
     }));
 
-    if (!query.trim()) return { nodes: withSelected, edges: base.edges };
+    const q = query.trim().toLowerCase();
+    const searchVisible: Set<string> | null = q
+      ? new Set(
+          withSelected
+            .filter((n) => (n.data.node as GraphNode).name.toLowerCase().includes(q))
+            .map((n) => n.id),
+        )
+      : null;
 
-    const q = query.toLowerCase();
-    const visible = new Set(
-      withSelected
-        .filter((n) => (n.data.node as GraphNode).name.toLowerCase().includes(q))
-        .map((n) => n.id),
-    );
+    const mappedNodes = withSelected.map((n) => {
+      const inSearch = !searchVisible || searchVisible.has(n.id);
+      const inFocus = !downstreamSet || downstreamSet.has(n.id);
+      return { ...n, hidden: !inSearch || !inFocus };
+    });
+
+    const visibleNodeIds = new Set(mappedNodes.filter((n) => !n.hidden).map((n) => n.id));
+
     return {
-      nodes: withSelected.map((n) => ({ ...n, hidden: !visible.has(n.id) })),
+      nodes: mappedNodes,
       edges: base.edges.map((e) => ({
         ...e,
-        hidden: !visible.has(e.source) || !visible.has(e.target),
+        hidden: !visibleNodeIds.has(e.source) || !visibleNodeIds.has(e.target),
       })),
     };
-  }, [base, query, selected]);
+  }, [base, query, selected, downstreamSet]);
 
   return (
     <div ref={containerRef as Ref<HTMLDivElement>} className="relative h-full w-full">
-      {/* search */}
-      <div className="absolute left-4 top-4 z-10">
+      {/* Top-left: search + layout controls */}
+      <div className="absolute left-4 top-4 z-10 flex flex-col gap-2">
+        {/* search */}
         <div className="glass flex items-center gap-2 rounded-xl px-3 py-2 shadow-lg">
           <Search size={14} className="text-faint" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search nodes…"
-            className="w-52 bg-transparent text-sm text-fg placeholder:text-faint focus:outline-none"
+            className="w-44 bg-transparent text-sm text-fg placeholder:text-faint focus:outline-none"
           />
           {query && (
             <kbd
@@ -74,7 +144,43 @@ export function GraphCanvas({ graph, selected, onSelect, containerRef }: GraphCa
             </kbd>
           )}
         </div>
+
+        {/* layout segmented control */}
+        <div className="glass flex items-center gap-1 rounded-xl px-2 py-1.5 shadow-lg">
+          <LayoutGrid size={12} className="mr-1 shrink-0 text-faint" />
+          {LAYOUT_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              onClick={() => handleRankdirChange(opt.value)}
+              className={cn(
+                'rounded-lg px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest transition-colors',
+                rankdir === opt.value
+                  ? 'bg-white/10 text-fg'
+                  : 'text-muted hover:text-fg',
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {/* Focus chip — shown when a subgraph is focused */}
+      {focusId && focusedNodeName && (
+        <div className="absolute left-1/2 top-4 z-10 -translate-x-1/2">
+          <div className="glass flex items-center gap-2 rounded-xl px-3 py-2 shadow-lg">
+            <span className="font-mono text-[11px] text-muted">Focused:</span>
+            <span className="font-mono text-[11px] font-semibold text-fg">{focusedNodeName}</span>
+            <button
+              onClick={onClearFocus}
+              className="ml-1 grid h-5 w-5 place-items-center rounded-md text-faint transition-colors hover:bg-white/10 hover:text-fg"
+              aria-label="Clear focus"
+            >
+              <X size={11} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* legend — only the node types present in this graph */}
       <div className="absolute right-4 top-4 z-10 flex flex-wrap justify-end gap-1.5">
@@ -106,16 +212,24 @@ export function GraphCanvas({ graph, selected, onSelect, containerRef }: GraphCa
         onNodeClick={(_, n: Node) => onSelect(n.data.node as GraphNode)}
         onPaneClick={() => onSelect(null)}
       >
-        <Background variant={BackgroundVariant.Dots} gap={26} size={1} color="#ffffff14" />
+        <Background variant={BackgroundVariant.Dots} gap={26} size={1} color="var(--rf-dot-color, #ffffff14)" />
         <Controls showInteractive={false} />
         <MiniMap
           pannable
           zoomable
-          maskColor="rgba(7,8,12,0.78)"
+          maskColor="var(--rf-minimap-mask, rgba(7,8,12,0.78))"
           nodeColor={(n) => NODE_KIND[(n.data?.node as GraphNode)?.type ?? 'service'].color}
           nodeStrokeWidth={0}
         />
       </ReactFlow>
     </div>
+  );
+}
+
+export function GraphCanvas(props: GraphCanvasProps) {
+  return (
+    <ReactFlowProvider>
+      <GraphCanvasInner {...props} />
+    </ReactFlowProvider>
   );
 }

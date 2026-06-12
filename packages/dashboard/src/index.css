@@ -129,3 +129,58 @@
   0%, 100% { opacity: 0.5; }
   50% { opacity: 1; }
 }
+
+/* ── Light theme override ───────────────────────────────── */
+html.light {
+  --color-ink: #f6f7f9;
+  --color-ink-2: #ffffff;
+  --color-surface: #ffffff;
+  --color-line: rgba(0, 0, 0, 0.08);
+  --color-line-strong: rgba(0, 0, 0, 0.14);
+  --color-fg: #1a1d24;
+  --color-muted: #5b6370;
+  --color-faint: #8a909e;
+}
+
+html.light body {
+  background-color: var(--color-ink);
+  color: var(--color-fg);
+}
+
+html.light .atlas-bg {
+  background:
+    radial-gradient(900px 600px at 78% -10%, rgba(45, 212, 191, 0.08), transparent 60%),
+    radial-gradient(700px 500px at 8% 8%, rgba(167, 139, 250, 0.07), transparent 55%),
+    linear-gradient(180deg, #f6f7f9 0%, #eef0f5 100%);
+}
+
+html.light .atlas-grid {
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+html.light .atlas-grain {
+  opacity: 0.15;
+  mix-blend-mode: multiply;
+}
+
+html.light .glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.70));
+  backdrop-filter: blur(14px) saturate(120%);
+  border: 1px solid var(--color-line);
+}
+
+/* React Flow light overrides */
+html.light .react-flow__controls-button {
+  background: rgba(255, 255, 255, 0.9);
+}
+html.light .react-flow__controls-button:hover { background: rgba(240, 242, 247, 0.95); }
+html.light .react-flow__minimap {
+  background: rgba(246, 247, 249, 0.85) !important;
+}
+html.light .react-flow__edge-textbg { fill: var(--color-ink); }
+
+/* CSS custom props for React Flow canvas elements (passed via style vars) */
+html.light { --rf-dot-color: #00000018; --rf-minimap-mask: rgba(246,247,249,0.82); }

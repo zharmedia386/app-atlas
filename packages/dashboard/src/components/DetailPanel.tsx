@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X, FileCode2, ArrowRightLeft, Copy, ArrowRight, GitBranch, Send } from 'lucide-react';
+import { X, FileCode2, ArrowRightLeft, Copy, ArrowRight, GitBranch, Send, Crosshair } from 'lucide-react';
 import type { GraphNode, NodeType, RouteSequence, SourceSnippet } from '../types';
 import { fetchFlow, fetchSequenceMermaid, fetchSource, fetchTrace, sendRequest } from '../api';
 import type { ProxyResponse } from '../api';
@@ -11,9 +11,11 @@ import { MermaidDiagram } from './MermaidDiagram';
 export function DetailPanel({
   node,
   onClose,
+  onFocus,
 }: {
   node: GraphNode | null;
   onClose: () => void;
+  onFocus: (id: string) => void;
 }) {
   const [src, setSrc] = useState<SourceSnippet | null>(null);
   const [loading, setLoading] = useState(false);
@@ -51,7 +53,7 @@ export function DetailPanel({
             transition={{ type: 'spring', stiffness: 320, damping: 34 }}
             className="absolute right-3 top-3 bottom-3 z-20 flex w-[420px] flex-col overflow-hidden rounded-2xl border border-line-strong bg-ink-2/98 shadow-2xl backdrop-blur-xl"
           >
-            <PanelBody node={node} src={src} loading={loading} onClose={onClose} />
+            <PanelBody node={node} src={src} loading={loading} onClose={onClose} onFocus={onFocus} />
           </motion.aside>
         </>
       )}
@@ -64,11 +66,13 @@ function PanelBody({
   src,
   loading,
   onClose,
+  onFocus,
 }: {
   node: GraphNode;
   src: SourceSnippet | null;
   loading: boolean;
   onClose: () => void;
+  onFocus: (id: string) => void;
 }) {
   const { color, label, Icon } = NODE_KIND[node.type];
   const meta = node.meta ?? {};
@@ -93,6 +97,15 @@ function PanelBody({
             {node.name}
           </h2>
         </div>
+        {/* Focus subgraph button */}
+        <button
+          onClick={() => onFocus(node.id)}
+          className="grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-fg"
+          aria-label="Focus subgraph"
+          title="Focus subgraph"
+        >
+          <Crosshair size={15} />
+        </button>
         <button
           onClick={onClose}
           className="grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-fg"
