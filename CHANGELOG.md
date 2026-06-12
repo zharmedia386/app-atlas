@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-06-12
+
+### Added
+- **Architecture presets** — reference-backed rule sets you `extends` instead of
+  inventing layer names: `clean` (Clean Architecture, R.C. Martin), `hexagonal`
+  (Ports & Adapters, Cockburn), `layered` (N-tier, Fowler), `nestjs`. Use via
+  `architecture: { preset: '…' }`, `appatlas check --preset <name>`, or list with
+  `appatlas presets`. Preset globs/rules are overridable per project.
+
 ## [0.11.0] - 2026-06-12
 
 ### Added
