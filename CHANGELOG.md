@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-06-12
+
+### Added
+- **Method flowcharts** — `functionFlowchart()` renders a function's control flow
+  (if/else, loops, switch, return) to Mermaid; `/api/flow` + dashboard Flow section.
+- **API testing workbench** — guarded `POST /api/request` proxy (local targets
+  only) + a route "API Test" panel (base URL, path, headers, body, response).
+- **VS Code extension** (`packages/vscode`) — Open Dashboard / Scan / Check / Health.
+- Dashboard UX: per-node subgraph **focus**, **light/dark** theme toggle, and graph
+  **layout** options (LR/TB/RL/BT).
+
 ## [0.10.0] - 2026-06-12
 
 ### Added
