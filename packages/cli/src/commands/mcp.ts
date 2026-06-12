@@ -28,7 +28,7 @@ export async function runMcp(pathArg: string): Promise<void> {
   // Log only to stderr — stdout is reserved for the MCP protocol
   console.error(`[appatlas mcp] scanned ${root} — ${graph.nodes.length} nodes, ${graph.edges.length} edges`);
 
-  const server = new McpServer({ name: 'appatlas', version: '0.6.0' });
+  const server = new McpServer({ name: 'appatlas', version: '0.7.0' });
 
   // ---- tool: get_overview ------------------------------------------------
   server.registerTool(

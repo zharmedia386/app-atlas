@@ -10,7 +10,7 @@ import { runContext } from './commands/context.js';
 import { runRules } from './commands/rules.js';
 
 const program = new Command();
-program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.6.0');
+program.name('appatlas').description('Architecture observability for JS/TS apps').version('0.7.0');
 
 program
   .command('scan')
