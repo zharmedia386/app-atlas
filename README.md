@@ -120,11 +120,25 @@ Example output when violations are found:
 
 Violations are also available via the MCP `get_violations` tool and stored in `.appatlas/graph.json` as `graph.violations` after an `appatlas scan`.
 
+## VS Code extension
+
+`packages/vscode` — a VS Code extension that wraps the `appatlas` CLI and exposes four commands directly in the editor:
+
+| Command | What it does |
+|---|---|
+| `AppAtlas: Open Dashboard` | Launches `appatlas serve` and opens the graph in VS Code's built-in Simple Browser |
+| `AppAtlas: Scan Workspace` | Runs `appatlas scan` and reports node/edge counts |
+| `AppAtlas: Check Architecture` | Runs `appatlas check` and surfaces violations in a warning notification |
+| `AppAtlas: Health Report` | Runs `appatlas health` and streams output to the Output channel |
+
+See [`packages/vscode/README.md`](./packages/vscode/README.md) for dev setup and packaging instructions.
+
 ## Packages
 
 - `@appatlas/core` — static-analysis engine (ts-morph adapters → graph)
 - `appatlas` — CLI + zero-dependency dashboard server
 - `@appatlas/dashboard` — React Flow SPA (bundled into the CLI, not published)
+- `appatlas-vscode` — VS Code extension (distributed as .vsix, not npm-published)
 
 ## Development
 
