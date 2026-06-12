@@ -1,9 +1,12 @@
+<img src="./docs/images/logo.svg" width="72" align="left" alt="AppAtlas logo" />
+
 # AppAtlas
 
 [![CI](https://github.com/zharmedia386/app-atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/zharmedia386/app-atlas/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/appatlas.svg)](https://www.npmjs.com/package/appatlas)
 [![npm downloads](https://img.shields.io/npm/dm/appatlas.svg)](https://www.npmjs.com/package/appatlas)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-2dd4bf.svg)](./CONTRIBUTING.md)
 
 **🌐 Site: [appatlas.vercel.app](https://appatlas.vercel.app)** · **📦 npm: [`appatlas`](https://www.npmjs.com/package/appatlas)**
 
@@ -273,6 +276,13 @@ Re-run after any structural change to keep rules files in sync. The context is d
 ## Landing page
 
 The marketing site lives in `site/` (private, not published to npm). Run `pnpm --filter appatlas-site dev` to start the dev server; `pnpm --filter appatlas-site build` produces `site/dist/` for static hosting (Vercel / GitHub Pages).
+
+## Contributing
+
+AppAtlas is **open to everyone** — bug reports, docs, dashboard polish, and
+especially new framework/ORM **adapters** are welcome. Adapters are small and
+self-contained, making them a great first PR (mirror
+`packages/core/src/adapters/prisma.ts`). See **[CONTRIBUTING.md](./CONTRIBUTING.md)**.
 
 ## License
 

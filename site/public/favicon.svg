@@ -1,0 +1,13 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AppAtlas">
+  <rect width="64" height="64" rx="14" fill="#0b0d13"/>
+  <g stroke="#2dd4bf" stroke-width="3" stroke-linecap="round" opacity="0.9">
+    <line x1="32" y1="16" x2="17" y2="49"/>
+    <line x1="32" y1="16" x2="47" y2="49"/>
+    <line x1="23.5" y1="37" x2="40.5" y2="37"/>
+  </g>
+  <circle cx="32" cy="16" r="5.4" fill="#2dd4bf"/>
+  <circle cx="17" cy="49" r="5.4" fill="#a78bfa"/>
+  <circle cx="47" cy="49" r="5.4" fill="#38bdf8"/>
+  <circle cx="23.5" cy="37" r="3.9" fill="#fbbf24"/>
+  <circle cx="40.5" cy="37" r="3.9" fill="#fbbf24"/>
+</svg>

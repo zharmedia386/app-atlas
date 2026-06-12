@@ -20,12 +20,13 @@ export default function Nav() {
       }}
     >
       <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        {/* Wordmark */}
+        {/* Logo + Wordmark */}
         <a
           href="#"
-          className="font-display font-semibold text-lg tracking-tight"
+          className="flex items-center gap-2 font-display font-semibold text-lg tracking-tight"
           style={{ color: '#e7e9f0' }}
         >
+          <img src="/logo.svg" alt="AppAtlas" width={28} height={28} />
           App<span style={{ color: '#2dd4bf' }}>Atlas</span>
         </a>
 

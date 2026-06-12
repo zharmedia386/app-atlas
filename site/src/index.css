@@ -94,11 +94,19 @@
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+@keyframes marquee-reverse {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
 .marquee-track {
   animation: marquee 30s linear infinite;
 }
+.marquee-track-reverse {
+  animation: marquee-reverse 28s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track { animation: none; }
+  .marquee-track,
+  .marquee-track-reverse { animation: none; }
 }
 
 /* ── Glow pulse ─────────────────────────────────────── */

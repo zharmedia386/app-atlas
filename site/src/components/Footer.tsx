@@ -10,9 +10,10 @@ export default function Footer() {
         {/* Left: wordmark + legal */}
         <div>
           <div
-            className="font-display font-semibold text-base mb-2"
+            className="flex items-center gap-2 font-display font-semibold text-base mb-2"
             style={{ color: '#e7e9f0' }}
           >
+            <img src="/logo.svg" alt="AppAtlas" width={24} height={24} />
             App<span style={{ color: '#2dd4bf' }}>Atlas</span>
           </div>
           <p className="text-xs" style={{ color: '#565d70' }}>
