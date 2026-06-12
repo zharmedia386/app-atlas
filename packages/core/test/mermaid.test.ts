@@ -3,7 +3,7 @@ import { toMermaid } from '../src/export/mermaid.js';
 import type { Graph } from '../src/types.js';
 
 const graph: Graph = {
-  version: '0.8.0',
+  version: '0.9.0',
   generatedAt: '2026-01-01T00:00:00.000Z',
   root: '/app',
   nodes: [
