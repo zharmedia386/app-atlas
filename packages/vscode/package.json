@@ -1,0 +1,30 @@
+{
+  "name": "appatlas-vscode",
+  "displayName": "AppAtlas — Architecture Observatory",
+  "description": "Scan your JS/TS backend into an interactive architecture graph, health report, and compliance check — inside VS Code.",
+  "version": "0.10.0",
+  "private": true,
+  "publisher": "zharmedia386",
+  "license": "MIT",
+  "engines": { "vscode": "^1.85.0", "node": ">=22" },
+  "categories": ["Visualization", "Other"],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      { "command": "appatlas.openDashboard", "title": "AppAtlas: Open Dashboard", "category": "AppAtlas" },
+      { "command": "appatlas.scan", "title": "AppAtlas: Scan Workspace", "category": "AppAtlas" },
+      { "command": "appatlas.check", "title": "AppAtlas: Check Architecture", "category": "AppAtlas" },
+      { "command": "appatlas.health", "title": "AppAtlas: Health Report", "category": "AppAtlas" }
+    ],
+    "configuration": {
+      "title": "AppAtlas",
+      "properties": {
+        "appatlas.port": { "type": "number", "default": 3000, "description": "Port for the dashboard server." }
+      }
+    }
+  },
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "dependencies": { "appatlas": "workspace:*" },
+  "devDependencies": { "@types/vscode": "^1.85.0", "@types/node": "^22.0.0", "typescript": "^5.6.0" }
+}
