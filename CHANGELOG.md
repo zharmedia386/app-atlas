@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-06-12
+
+### Added
+- **Architecture-compliance rules** — declare `architecture.layers` + `rules`
+  (`allow`/`forbid`) in `appatlas.config`; `checkArchitecture` enforces them over
+  the file graph. New **`appatlas check`** command (non-zero exit on violations,
+  CI-ready), `get_violations` MCP tool, and a dashboard **Compliance** view.
+- Files view: readable parent-folder + filename node labels.
+
 ## [0.8.0] - 2026-06-12
 
 ### Added

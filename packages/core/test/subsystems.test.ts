@@ -8,7 +8,7 @@ import type { Graph } from '../src/types.js';
  *   Cluster B: GET /api/users → table:user  (no service)
  */
 const graph: Graph = {
-  version: '0.8.0',
+  version: '0.9.0',
   generatedAt: '2026-01-01T00:00:00.000Z',
   root: '/app',
   nodes: [
