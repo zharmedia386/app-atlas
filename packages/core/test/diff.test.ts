@@ -9,7 +9,7 @@ function makeGraph(nodes: GraphNode[], edges: GraphEdge[]): Graph {
   };
   for (const n of nodes) stats[n.type] = (stats[n.type] ?? 0) + 1;
   return {
-    version: '0.9.0',
+    version: '0.10.0',
     generatedAt: new Date().toISOString(),
     root: '/test',
     nodes,
