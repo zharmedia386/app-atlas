@@ -16,3 +16,5 @@ export { diffGraphs } from './diff.js';
 export type { GraphDiff, ChangedNode, BreakingChange, DiffSummary } from './diff.js';
 export { checkArchitecture, globToRegExp } from './architecture.js';
 export type { ArchConfig, ArchRule, ArchViolation } from './architecture.js';
+export { routeSequence, toMermaidSequence } from './sequence.js';
+export type { RouteSequence } from './sequence.js';
