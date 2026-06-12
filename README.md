@@ -5,6 +5,8 @@
 [![npm downloads](https://img.shields.io/npm/dm/appatlas.svg)](https://www.npmjs.com/package/appatlas)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
+**🌐 Site: [appatlas.vercel.app](https://appatlas.vercel.app)** · **📦 npm: [`appatlas`](https://www.npmjs.com/package/appatlas)**
+
 Architecture observability for JavaScript/TypeScript backends. Scans your code,
 builds a graph of how it actually works, and serves an interactive local
 dashboard. **No AI, no API keys, 100% local.**
