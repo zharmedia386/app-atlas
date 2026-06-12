@@ -1,9 +1,9 @@
-import { Network, Activity, FolderTree } from 'lucide-react';
+import { Network, Activity, FolderTree, ShieldCheck } from 'lucide-react';
 import type { Graph, NodeType } from '../types';
 import { NODE_KIND } from '../lib/nodeMeta';
 import { cn } from '../lib/utils';
 
-type View = 'graph' | 'health' | 'files' | NodeType;
+type View = 'graph' | 'health' | 'files' | 'compliance' | NodeType;
 
 const NODE_ORDER: NodeType[] = [
   'route', 'controller', 'service', 'table', 'event', 'queue', 'worker',
@@ -65,6 +65,23 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
         }
         badgeColor="#f87171"
         onClick={() => onViewChange('files')}
+      />
+
+      {/* Compliance view item */}
+      <SidebarItem
+        label="Compliance"
+        icon={<ShieldCheck size={15} strokeWidth={2} />}
+        color={
+          (graph.violations?.length ?? 0) > 0 ? '#f87171' : '#94a3b8'
+        }
+        isActive={view === 'compliance'}
+        badge={
+          (graph.violations?.length ?? 0) > 0
+            ? graph.violations!.length
+            : undefined
+        }
+        badgeColor="#f87171"
+        onClick={() => onViewChange('compliance')}
       />
 
       {activeTypes.length > 0 && (

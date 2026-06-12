@@ -12,8 +12,9 @@ import { CommandPalette } from './components/CommandPalette';
 import { ExportMenu } from './components/ExportMenu';
 import { HealthView } from './components/HealthView';
 import { FilesView } from './components/FilesView';
+import { ComplianceView } from './components/ComplianceView';
 
-type View = 'graph' | 'health' | 'files' | NodeType;
+type View = 'graph' | 'health' | 'files' | 'compliance' | NodeType;
 
 export function App() {
   const [graph, setGraph] = useState<Graph | null>(null);
@@ -93,6 +94,8 @@ export function App() {
                   <HealthView graph={graph} />
                 ) : view === 'files' ? (
                   <FilesView graph={graph} />
+                ) : view === 'compliance' ? (
+                  <ComplianceView graph={graph} />
                 ) : (
                   <ExplorerList
                     graph={graph}
