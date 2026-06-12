@@ -58,6 +58,7 @@ pnpm atlas mcp   path/to/your/app          # MCP server for AI agents
 - `appatlas serve [path] [--port 3000] [--host 127.0.0.1]` — serve the dashboard (loopback only)
 - `appatlas watch [path] [--port 3000]` — scan + serve, then re-scan on file change and live-reload the dashboard
 - `appatlas export <mermaid|json> [path] [--out file]` — export the graph
+- `appatlas files [path]` — print the file import graph: file/edge counts, circular dependencies, and the top 5 most-imported files
 
 ## Config (optional)
 
@@ -121,6 +122,7 @@ The server scans the project fresh on startup (no prior `appatlas scan` required
 | `trace_route` | BFS from a route node — returns every step (from/relation/to) and reachable nodes |
 | `get_health` | Full code-health report: cyclomatic complexity hotspots, god files, orphan nodes, N+1 hints |
 | `get_context` | Deterministic Markdown architecture context — overview, subsystems, routes, data, health. Paste directly into AI system prompts. |
+| `get_file_graph` | File-level import/export graph: all source file nodes (path, LOC, import/export counts), directed import edges, and circular-dependency cycles |
 
 ### Prompts
 

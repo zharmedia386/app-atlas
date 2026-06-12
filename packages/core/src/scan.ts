@@ -15,6 +15,7 @@ import { RouteQueriesAdapter } from './adapters/route-queries.js';
 import { RouteDepsAdapter } from './adapters/route-deps.js';
 import { buildGraph } from './graph-builder.js';
 import { analyzeHealth } from './health.js';
+import { fileDependencies } from './file-deps.js';
 import type { Adapter } from './adapters/adapter.js';
 import type { Graph } from './types.js';
 
@@ -52,5 +53,6 @@ export function scan(root: string, options: ScanOptions = {}): Graph {
 
   const graph = buildGraph({ root, nodes, edges, generatedAt: options.generatedAt });
   graph.health = analyzeHealth(project, graph, root);
+  graph.files = fileDependencies(project, root);
   return graph;
 }

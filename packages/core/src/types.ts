@@ -45,6 +45,7 @@ export interface Graph {
   edges: GraphEdge[];
   stats: Record<NodeType, number>;
   health?: import('./health.js').HealthReport;
+  files?: import('./file-deps.js').FileGraph;
 }
 
 export interface DiscoverResult {
