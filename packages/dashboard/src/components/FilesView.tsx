@@ -13,8 +13,8 @@ import { FolderTree, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-rea
 import type { Graph, FileGraph } from '../types';
 import { cn } from '../lib/utils';
 
-const FILE_W = 150;
-const FILE_H = 30;
+const FILE_W = 196;
+const FILE_H = 48;
 
 const TEAL = '#2dd4bf';
 const RED = '#f87171';
@@ -46,6 +46,19 @@ function basename(filePath: string): string {
   return filePath.split('/').pop() ?? filePath;
 }
 
+/**
+ * Split a path into a short dir-context line + filename. The folder is usually
+ * what identifies a file in framework projects (many `page.tsx`/`route.ts`/
+ * `actions.ts`), so we surface the last 1-2 parent segments.
+ */
+function smartLabel(filePath: string): { dir: string; file: string } {
+  const segs = filePath.split('/').filter(Boolean);
+  const file = segs.pop() ?? filePath;
+  if (segs.length === 0) return { dir: '', file };
+  const tail = segs.slice(-2).join('/');
+  return { dir: segs.length > 2 ? `…/${tail}` : tail, file };
+}
+
 function toFileFlow(fileGraph: FileGraph): { nodes: Node[]; edges: Edge[] } {
   const cycleSet = buildCycleSet(fileGraph.cycles);
   const cycleEdgeSet = buildCycleEdgeSet(fileGraph.edges, cycleSet);
@@ -61,20 +74,59 @@ function toFileFlow(fileGraph: FileGraph): { nodes: Node[]; edges: Edge[] } {
   const nodes: Node[] = fileGraph.nodes.map((n) => {
     const p = g.node(n.id);
     const isCycle = cycleSet.has(n.id);
+    const { dir, file } = smartLabel(n.path);
+    const accent = isCycle ? RED : TEAL;
+    const label = (
+      <div
+        title={n.path}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          lineHeight: 1.2,
+          width: '100%',
+          textAlign: 'left',
+          overflow: 'hidden',
+        }}
+      >
+        {dir && (
+          <span
+            style={{
+              fontSize: '8.5px',
+              color: '#8b90a0',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {dir}/
+          </span>
+        )}
+        <span
+          style={{
+            fontSize: '11px',
+            fontWeight: 600,
+            color: isCycle ? RED : '#e6e8f0',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
+          {file}
+        </span>
+      </div>
+    );
     return {
       id: n.id,
       position: { x: p.x - FILE_W / 2, y: p.y - FILE_H / 2 },
-      data: { label: basename(n.path), fullPath: n.path },
+      data: { label, fullPath: n.path },
       width: FILE_W,
       height: FILE_H,
       style: {
         background: isCycle ? `${RED}18` : `${NODE_BG}`,
-        border: `1px solid ${isCycle ? RED : TEAL}55`,
-        borderRadius: '6px',
-        color: isCycle ? RED : '#e2e8f0',
-        fontSize: '11px',
+        border: `1px solid ${accent}55`,
+        borderRadius: '7px',
         fontFamily: 'monospace',
-        padding: '0 8px',
+        padding: '5px 9px',
         display: 'flex',
         alignItems: 'center',
         width: FILE_W,
