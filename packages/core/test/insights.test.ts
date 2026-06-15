@@ -50,6 +50,54 @@ const baseGraph: Graph = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// Rich graph for l1-system tech-stack tests.
+// Has:
+//   - dependencies on graph (simulating what scan.ts attaches from package.json)
+//   - a route with meta.framework = 'next'
+//   - a table with meta.orm = 'prisma'
+// ---------------------------------------------------------------------------
+const techStackGraph: Graph = {
+  version: '0.13.0',
+  generatedAt: '2026-01-01T00:00:00.000Z',
+  root: '/app',
+  dependencies: ['next', '@prisma/client', 'ioredis', '@aws-sdk/client-s3', '@liveblocks/node', 'react'],
+  nodes: [
+    {
+      id: 'route:GET /api/users',
+      type: 'route',
+      name: 'GET /api/users',
+      file: 'src/app/api/users/route.ts',
+      line: 5,
+      meta: { method: 'GET', path: '/api/users', framework: 'next' },
+    },
+    {
+      id: 'table:User',
+      type: 'table',
+      name: 'User',
+      file: 'prisma/schema.prisma',
+      line: 1,
+      meta: { orm: 'prisma' },
+    },
+  ],
+  edges: [
+    { id: 'e1', source: 'route:GET /api/users', target: 'table:User', relation: 'queries' },
+  ],
+  stats: {
+    route: 1,
+    controller: 0,
+    service: 0,
+    table: 1,
+    event: 0,
+    queue: 0,
+    worker: 0,
+    guard: 0,
+    interceptor: 0,
+    pipe: 0,
+    middleware: 0,
+  },
+};
+
 describe('graphHash', () => {
   it('returns a non-empty string', () => {
     const hash = graphHash(baseGraph);
@@ -112,60 +160,75 @@ describe('graphHash', () => {
   });
 });
 
-describe('buildLayerInputs — l1-system', () => {
-  const inputs = buildLayerInputs(baseGraph, 'l1-system');
+// ---------------------------------------------------------------------------
+// l1-system: new tech-stack interaction model
+// ---------------------------------------------------------------------------
+
+describe('buildLayerInputs — l1-system (tech-stack model)', () => {
+  const inputs = buildLayerInputs(techStackGraph, 'l1-system') as {
+    dependencies: string[];
+    frameworks: string[];
+    orms: string[];
+    dataStores: string[];
+    externalHints: string[];
+    stats: object;
+  };
 
   it('returns an object', () => {
     expect(typeof inputs).toBe('object');
     expect(inputs).not.toBeNull();
   });
 
-  it('has "overview" key', () => {
-    expect('overview' in inputs).toBe(true);
+  it('has "dependencies" key with sorted string array', () => {
+    expect(Array.isArray(inputs.dependencies)).toBe(true);
+    // Should contain all deps from graph.dependencies
+    expect(inputs.dependencies).toContain('next');
+    expect(inputs.dependencies).toContain('@prisma/client');
+    expect(inputs.dependencies).toContain('ioredis');
   });
 
-  it('has "subsystems" key', () => {
-    expect('subsystems' in inputs).toBe(true);
+  it('has "frameworks" key derived from route meta.framework + controller nodes', () => {
+    expect(Array.isArray(inputs.frameworks)).toBe(true);
+    expect(inputs.frameworks).toContain('next');
   });
 
-  it('has "routes" key', () => {
-    expect('routes' in inputs).toBe(true);
+  it('has "orms" key derived from table meta.orm', () => {
+    expect(Array.isArray(inputs.orms)).toBe(true);
+    expect(inputs.orms).toContain('prisma');
   });
 
-  it('has "tables" key', () => {
-    expect('tables' in inputs).toBe(true);
+  it('has "dataStores" key listing table node names', () => {
+    expect(Array.isArray(inputs.dataStores)).toBe(true);
+    expect(inputs.dataStores).toContain('User');
   });
 
-  it('routes contains route meta method+path', () => {
-    const { routes } = inputs as { routes: Array<{ method: unknown; path: unknown }> };
-    expect(Array.isArray(routes)).toBe(true);
-    expect(routes.length).toBe(1);
-    expect(routes[0].method).toBe('GET');
-    expect(routes[0].path).toBe('/users');
+  it('has "externalHints" key with matched external service dep names', () => {
+    expect(Array.isArray(inputs.externalHints)).toBe(true);
+    // ioredis → redis/cache keyword match
+    expect(inputs.externalHints).toContain('ioredis');
+    // @aws-sdk/client-s3 → s3/aws-sdk keyword match
+    expect(inputs.externalHints).toContain('@aws-sdk/client-s3');
+    // @liveblocks/node → liveblocks keyword match
+    expect(inputs.externalHints).toContain('@liveblocks/node');
+    // 'next' and 'react' are NOT external service hints
+    expect(inputs.externalHints).not.toContain('next');
+    expect(inputs.externalHints).not.toContain('react');
   });
 
-  it('tables contains table node names', () => {
-    const { tables } = inputs as { tables: string[] };
-    expect(Array.isArray(tables)).toBe(true);
-    expect(tables).toContain('User');
+  it('has "stats" key with node count context', () => {
+    expect(typeof inputs.stats).toBe('object');
+    expect(inputs.stats).not.toBeNull();
   });
 
-  it('subsystems is an array with nodeCount and counts', () => {
-    const { subsystems } = inputs as {
-      subsystems: Array<{ name: string; nodeCount: number; counts: object }>;
-    };
-    expect(Array.isArray(subsystems)).toBe(true);
-    expect(subsystems.length).toBeGreaterThan(0);
-    expect(typeof subsystems[0].nodeCount).toBe('number');
-    expect(typeof subsystems[0].counts).toBe('object');
-  });
-
-  it('has "relations" key with edge relation counts', () => {
-    const { relations } = inputs as { relations: Record<string, number> };
-    expect(typeof relations).toBe('object');
-    // baseGraph has dependsOn × 1, queries × 1
-    expect(relations['dependsOn']).toBe(1);
-    expect(relations['queries']).toBe(1);
+  it('works when graph.dependencies is absent (graceful fallback)', () => {
+    const graphNoDeps: Graph = { ...baseGraph };
+    // Ensure dependencies is not set
+    delete (graphNoDeps as { dependencies?: string[] }).dependencies;
+    const result = buildLayerInputs(graphNoDeps, 'l1-system') as { dependencies: string[]; externalHints: string[] };
+    expect(Array.isArray(result.dependencies)).toBe(true);
+    expect(result.dependencies).toHaveLength(0);
+    expect(Array.isArray(result.externalHints)).toBe(true);
+    expect(result.externalHints).toHaveLength(0);
   });
 });
 

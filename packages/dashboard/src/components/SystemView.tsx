@@ -1,15 +1,142 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Layers, Terminal } from 'lucide-react';
-import type { Graph, InsightsResponse, L1SystemData, StoredInsight } from '../types';
+import type {
+  Graph,
+  InsightsResponse,
+  L1SystemData,
+  L1SystemDataV2,
+  L1SystemDataV1,
+  L1ComponentKind,
+  StoredInsight,
+} from '../types';
+import { isL1V2 } from '../types';
 import { fetchInsights } from '../api';
+import { MermaidDiagram } from './MermaidDiagram';
 import { cn } from '../lib/utils';
 
 interface SystemViewProps {
   graph: Graph;
 }
 
-// ---- Chip group ----------------------------------------------------------------
+// ---- Kind color map -----------------------------------------------------------
+
+const KIND_COLORS: Record<L1ComponentKind, string> = {
+  frontend: '#38bdf8',
+  backend:  '#a78bfa',
+  api:      '#818cf8',
+  database: '#fbbf24',
+  cache:    '#f87171',
+  storage:  '#34d399',
+  auth:     '#f472b6',
+  realtime: '#22d3ee',
+  queue:    '#fb923c',
+  external: '#94a3b8',
+  other:    '#868c9e',
+};
+
+// ---- Mermaid builder ----------------------------------------------------------
+
+/** Sanitize a string for use as a Mermaid node ID */
+function sanitizeId(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9_]/g, '_');
+}
+
+/** Escape a string for use inside a Mermaid label (double-quoted) */
+function escapeLabel(raw: string): string {
+  return raw.replace(/"/g, "'");
+}
+
+function buildMermaid(data: L1SystemDataV2): string {
+  const lines: string[] = ['flowchart TD'];
+
+  // classDef per kind
+  const kindsPresent = new Set(data.components.map((c) => c.kind));
+  for (const kind of kindsPresent) {
+    const hex = KIND_COLORS[kind];
+    lines.push(
+      `  classDef ${kind} fill:${hex}22,stroke:${hex},color:${hex},rx:8`,
+    );
+  }
+
+  // Nodes
+  for (const comp of data.components) {
+    const id = sanitizeId(comp.id);
+    const namePart = escapeLabel(comp.name);
+    const techPart = comp.tech ? `\\n(${escapeLabel(comp.tech)})` : '';
+    lines.push(`  ${id}["${namePart}${techPart}"]`);
+  }
+
+  // class assignments
+  for (const comp of data.components) {
+    lines.push(`  class ${sanitizeId(comp.id)} ${comp.kind}`);
+  }
+
+  // Edges
+  for (const interaction of data.interactions) {
+    const from = sanitizeId(interaction.from);
+    const to = sanitizeId(interaction.to);
+    if (interaction.label) {
+      lines.push(`  ${from} -->|"${escapeLabel(interaction.label)}"| ${to}`);
+    } else {
+      lines.push(`  ${from} --> ${to}`);
+    }
+  }
+
+  return lines.join('\n');
+}
+
+// ---- Legend ------------------------------------------------------------------
+
+function KindLegend({ kinds }: { kinds: L1ComponentKind[] }) {
+  if (kinds.length === 0) return null;
+  return (
+    <div className="mt-4 flex flex-wrap gap-2">
+      {kinds.map((kind) => {
+        const color = KIND_COLORS[kind];
+        return (
+          <span
+            key={kind}
+            className="rounded-md px-2 py-0.5 font-mono text-[10px] capitalize"
+            style={{
+              background: `${color}18`,
+              color,
+              border: `1px solid ${color}35`,
+            }}
+          >
+            {kind}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---- Outdated format notice --------------------------------------------------
+
+function OutdatedFormatNotice() {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+      className="mx-5 mt-4 flex items-start gap-2.5 rounded-xl border px-4 py-3"
+      style={{
+        background: '#fbbf2410',
+        border: '1px solid #fbbf2430',
+        color: '#fbbf24',
+      }}
+    >
+      <span className="mt-px shrink-0 text-[11px]">⚠</span>
+      <p className="font-mono text-[11px] leading-relaxed">
+        Outdated System Design format — regenerate via the{' '}
+        <span className="font-semibold">build_system_design</span> MCP prompt.
+      </p>
+    </motion.div>
+  );
+}
+
+// ---- Legacy cards (v1 format) ------------------------------------------------
 
 function ChipGroup({
   label,
@@ -46,13 +173,11 @@ function ChipGroup({
   );
 }
 
-// ---- System card ---------------------------------------------------------------
-
-function SystemCard({
+function LegacySystemCard({
   system,
   index,
 }: {
-  system: L1SystemData['systems'][number];
+  system: L1SystemDataV1['systems'][number];
   index: number;
 }) {
   return (
@@ -62,17 +187,14 @@ function SystemCard({
       transition={{ delay: 0.06 * index + 0.12, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className="glass relative overflow-hidden rounded-2xl p-4"
     >
-      {/* subtle glow */}
       <div
         className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-[0.07] blur-2xl"
         style={{ background: '#a78bfa' }}
       />
-
       <h3 className="font-display text-[15px] font-semibold leading-snug text-fg">
         {system.name}
       </h3>
       <p className="mt-1 text-[13px] leading-relaxed text-muted">{system.description}</p>
-
       {(system.entryPoints.length > 0 ||
         system.subsystems.length > 0 ||
         system.dataStores.length > 0) && (
@@ -139,7 +261,6 @@ function EmptyState() {
           </p>
         </div>
 
-        {/* mono snippet */}
         <div
           className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
@@ -171,8 +292,87 @@ function ViewHeader() {
         <h2 className="font-display text-base font-semibold leading-none text-fg">
           System Design
         </h2>
-        <p className="mt-0.5 font-mono text-[10px] text-faint">L1 · architecture overview</p>
+        <p className="mt-0.5 font-mono text-[10px] text-faint">architecture overview</p>
       </div>
+    </div>
+  );
+}
+
+// ---- V2 content (Mermaid flowchart) -------------------------------------------
+
+function V2Content({ data }: { data: L1SystemDataV2 }) {
+  const mermaidCode = buildMermaid(data);
+  const kindsPresent = [...new Set(data.components.map((c) => c.kind))];
+
+  return (
+    <div className="flex-1 overflow-y-auto p-5">
+      {/* Summary prose */}
+      <motion.p
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="mb-4 max-w-2xl text-[14px] leading-relaxed text-muted"
+      >
+        {data.summary}
+      </motion.p>
+
+      {/* Mermaid tech-stack diagram */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.12, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <MermaidDiagram code={mermaidCode} />
+      </motion.div>
+
+      {/* Kind legend */}
+      <KindLegend kinds={kindsPresent} />
+
+      {/* Notes footer */}
+      {data.notes && (
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.18, duration: 0.3 }}
+          className="mt-5 max-w-2xl border-t border-line pt-4 font-mono text-[11px] leading-relaxed text-faint"
+        >
+          {data.notes}
+        </motion.p>
+      )}
+    </div>
+  );
+}
+
+// ---- V1 (legacy) content ------------------------------------------------------
+
+function V1Content({ data }: { data: L1SystemDataV1 }) {
+  return (
+    <div className="flex-1 overflow-y-auto p-5">
+      <motion.p
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="mb-5 max-w-2xl text-[14px] leading-relaxed text-muted"
+      >
+        {data.summary}
+      </motion.p>
+
+      <div className="flex flex-col gap-3">
+        {data.systems.map((system, i) => (
+          <LegacySystemCard key={system.name} system={system} index={i} />
+        ))}
+      </div>
+
+      {data.notes && (
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.1 + 0.06 * data.systems.length, duration: 0.3 }}
+          className="mt-5 max-w-2xl border-t border-line pt-4 font-mono text-[11px] leading-relaxed text-faint"
+        >
+          {data.notes}
+        </motion.p>
+      )}
     </div>
   );
 }
@@ -220,36 +420,14 @@ export function SystemView({ graph: _graph }: SystemViewProps) {
         <>
           {l1.stale && <StaleBanner />}
 
-          <div className="flex-1 overflow-y-auto p-5">
-            {/* Summary prose */}
-            <motion.p
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="mb-5 max-w-2xl text-[14px] leading-relaxed text-muted"
-            >
-              {l1.data.summary}
-            </motion.p>
-
-            {/* System cards */}
-            <div className="flex flex-col gap-3">
-              {l1.data.systems.map((system, i) => (
-                <SystemCard key={system.name} system={system} index={i} />
-              ))}
-            </div>
-
-            {/* Notes footer */}
-            {l1.data.notes && (
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.1 + 0.06 * l1.data.systems.length, duration: 0.3 }}
-                className="mt-5 max-w-2xl border-t border-line pt-4 font-mono text-[11px] leading-relaxed text-faint"
-              >
-                {l1.data.notes}
-              </motion.p>
-            )}
-          </div>
+          {isL1V2(l1.data) ? (
+            <V2Content data={l1.data} />
+          ) : (
+            <>
+              <OutdatedFormatNotice />
+              <V1Content data={l1.data as L1SystemDataV1} />
+            </>
+          )}
         </>
       )}
     </div>

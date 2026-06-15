@@ -227,37 +227,96 @@ function buildL3SequenceInputs(graph: Graph): object {
   return { routes, traces, orphanRoutes };
 }
 
+// ---------------------------------------------------------------------------
+// Keywords that indicate an external/infrastructure service dependency.
+// A dependency name is an "externalHint" if it contains any of these strings
+// (case-insensitive substring match).
+// ---------------------------------------------------------------------------
+const EXTERNAL_KEYWORDS = [
+  'redis', 'ioredis', '@upstash',
+  's3', 'aws-sdk', '@aws-sdk',
+  'minio',
+  'gcs', '@google-cloud/storage',
+  'cloudinary',
+  'stripe',
+  'liveblocks',
+  'inngest',
+  'sentry',
+  'clerk',
+  'next-auth', 'better-auth',
+  'kafka',
+  'rabbitmq', 'amqplib',
+  'bullmq', 'bull',
+  'elasticsearch', 'opensearch',
+  'mongodb', 'mongoose',
+  'supabase',
+  'firebase',
+  'pusher', 'ably',
+  'twilio',
+  'sendgrid', 'resend', 'nodemailer',
+  'openai', 'anthropic', '@ai-sdk', 'langchain',
+  'pinecone', 'weaviate',
+  'graphql', 'trpc',
+  'socket.io', 'ws',
+];
+
 function buildL1Inputs(graph: Graph): object {
-  // Overview — high-level stats
-  const ov = overview(graph);
+  const deps = graph.dependencies ?? [];
 
-  // Subsystems — stripped to what's useful for system design
-  const subs = subsystems(graph).map((s) => ({
-    name: s.name,
-    nodeCount: s.nodeCount,
-    counts: s.counts,
-  }));
+  // Frameworks: distinct meta.framework values across route nodes,
+  // plus 'nestjs' if any controller node exists.
+  const frameworkSet = new Set<string>();
+  for (const n of graph.nodes) {
+    if (n.type === 'route' && typeof n.meta?.['framework'] === 'string') {
+      frameworkSet.add(n.meta['framework'] as string);
+    }
+    if (n.type === 'controller') {
+      frameworkSet.add('nestjs');
+    }
+  }
+  const frameworks = [...frameworkSet].sort();
 
-  // Routes — only method + path from meta
-  const routes = graph.nodes
-    .filter((n) => n.type === 'route')
-    .map((n) => ({
-      id: n.id,
-      name: n.name,
-      method: typeof n.meta?.['method'] === 'string' ? n.meta['method'] : undefined,
-      path: typeof n.meta?.['path'] === 'string' ? n.meta['path'] : n.name,
-    }));
+  // ORMs: distinct meta.orm values across table nodes.
+  // Also infer from file extension (.prisma) or from known ORM package names in deps.
+  const ormSet = new Set<string>();
+  for (const n of graph.nodes) {
+    if (n.type === 'table') {
+      if (typeof n.meta?.['orm'] === 'string') {
+        ormSet.add(n.meta['orm'] as string);
+      }
+      // Infer prisma from file extension if meta.orm not set
+      if (!n.meta?.['orm'] && n.file && n.file.endsWith('.prisma')) {
+        ormSet.add('prisma');
+      }
+    }
+  }
+  // Fallback: infer ORM from dependency names when the graph has table nodes but no orm tags
+  if (graph.nodes.some((n) => n.type === 'table')) {
+    if (deps.some((d) => d === 'prisma' || d === '@prisma/client')) ormSet.add('prisma');
+    if (deps.some((d) => d === 'drizzle-orm' || d.startsWith('drizzle-'))) ormSet.add('drizzle');
+    if (deps.some((d) => d === 'typeorm')) ormSet.add('typeorm');
+    if (deps.some((d) => d === 'sequelize')) ormSet.add('sequelize');
+    if (deps.some((d) => d === 'mongoose')) ormSet.add('mongoose');
+  }
+  const orms = [...ormSet].sort();
 
-  // Tables — just names (the agent needs to know data stores exist)
-  const tables = graph.nodes
+  // dataStores: table node names
+  const dataStores = graph.nodes
     .filter((n) => n.type === 'table')
     .map((n) => n.name);
 
-  // Relations — count by relation type (gives a feel for coupling)
-  const relations: Record<string, number> = {};
-  for (const edge of graph.edges) {
-    relations[edge.relation] = (relations[edge.relation] ?? 0) + 1;
-  }
+  // externalHints: dep names that match any EXTERNAL_KEYWORDS keyword (substring, case-insensitive)
+  const externalHints = deps.filter((dep) => {
+    const lower = dep.toLowerCase();
+    return EXTERNAL_KEYWORDS.some((kw) => lower.includes(kw));
+  });
 
-  return { overview: ov, subsystems: subs, routes, tables, relations };
+  return {
+    dependencies: deps,
+    frameworks,
+    orms,
+    dataStores,
+    externalHints,
+    stats: overview(graph),
+  };
 }

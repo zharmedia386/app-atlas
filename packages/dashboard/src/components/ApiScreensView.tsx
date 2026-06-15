@@ -266,7 +266,7 @@ export function ApiScreensView({ graph, onSelect }: ApiScreensViewProps) {
             API &amp; Screens
           </h2>
           <p className="mt-0.5 font-mono text-[10px] text-faint">
-            L2b · endpoints + pages
+            endpoints + pages
           </p>
         </div>
       </div>
