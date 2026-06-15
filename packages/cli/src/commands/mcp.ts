@@ -585,6 +585,76 @@ export async function runMcp(pathArg: string): Promise<void> {
     },
   );
 
+  // ---- prompt: build_sequences ------------------------------------------
+  server.registerPrompt(
+    'build_sequences',
+    {
+      description:
+        'Instructs the AI agent to synthesize an L3 Sequence insight grounded in the live graph, ' +
+        'enriching thin or missing traces with conservatively inferred steps, then persist via save_insight. ' +
+        'Run this prompt to produce or refresh the l3-sequence layer.',
+    },
+    () => {
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                'You are an expert software architect. Your task is to synthesize an **L3 Sequence** insight for this project.',
+                '',
+                'Steps:',
+                '1. Call `get_layer_inputs` with `{ "layer": "l3-sequence" }` to retrieve the structured graph data.',
+                '   The result contains:',
+                '   - `routes`: array of { id, method, path } — all route nodes.',
+                '   - `traces`: array of { route: <id>, participants: [{id,type,name}], steps: [{from,to,relation}] } — statically traced sequences per route.',
+                '   - `orphanRoutes`: route ids whose static trace has 0 steps (no downstream nodes were found).',
+                '',
+                '2. For each route in `orphanRoutes` OR whose trace has fewer than 2 steps, propose richer sequence steps.',
+                '   Base your inference on:',
+                '   - The route name and path (e.g. "GET /users" likely calls a "UserService" or similar).',
+                '   - Other nodes visible in the `traces` participants lists across the whole graph.',
+                '   - Common architectural patterns (route → service → table).',
+                '',
+                '3. Synthesize the result as a JSON object with EXACTLY this shape:',
+                '   {',
+                '     "sequences": [',
+                '       {',
+                '         "route": "<route node id from the data>",',
+                '         "steps": [',
+                '           {',
+                '             "from": "<node id from the data>",',
+                '             "to": "<node id from the data>",',
+                '             "relation": "<routesTo|dependsOn|calls|queries|emits|listensTo|enqueues|processes|uses>",',
+                '             "inferred": true,   // ONLY present and true for AI-added steps',
+                '             "note": "<optional: brief rationale for the inference>"',
+                '           }',
+                '         ]',
+                '       }',
+                '     ]',
+                '   }',
+                '',
+                '4. Rules for synthesis:',
+                '   - Include ALL routes from the `routes` list — both statically traced and orphan ones.',
+                '   - For statically traced routes, copy their steps verbatim (no `inferred` field on those steps).',
+                '   - For inferred steps, set `"inferred": true` and add a short `note` explaining the reasoning.',
+                '   - ONLY use node ids that appear in the `routes` or `traces[*].participants` data. Never invent ids.',
+                '   - NEVER propose a step where `from === to`.',
+                '   - Be conservative: if you are not reasonably confident, omit the step rather than guess.',
+                '   - Use the most specific relation type that fits the architectural role.',
+                '',
+                '5. Call `save_insight` with `{ "layer": "l3-sequence", "data": <your synthesized JSON> }` to persist the result.',
+                '',
+                '6. Confirm the save was successful and report the graph hash.',
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    },
+  );
+
   // Connect via stdio — after this the process stays alive until stdin closes
   const transport = new StdioServerTransport();
   await server.connect(transport);
