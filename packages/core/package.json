@@ -1,6 +1,6 @@
 {
   "name": "@appatlas/core",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Static-analysis engine for AppAtlas — scans NestJS + Prisma source into an architecture graph.",
   "type": "module",
   "license": "MIT",

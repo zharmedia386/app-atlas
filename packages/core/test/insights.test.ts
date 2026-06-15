@@ -4,7 +4,7 @@ import type { Graph, InsightLayer } from '../src/index.js';
 
 // Minimal graph for tests: route → service → table
 const baseGraph: Graph = {
-  version: '0.12.0',
+  version: '0.13.0',
   generatedAt: '2026-01-01T00:00:00.000Z',
   root: '/app',
   nodes: [
@@ -191,7 +191,7 @@ describe('buildLayerInputs — unsupported layers', () => {
 // ---------------------------------------------------------------------------
 
 const sequenceGraph: Graph = {
-  version: '0.12.0',
+  version: '0.13.0',
   generatedAt: '2026-01-01T00:00:00.000Z',
   root: '/app',
   nodes: [
@@ -325,7 +325,7 @@ describe('buildLayerInputs — l3-sequence', () => {
 // ---------------------------------------------------------------------------
 
 const twoClusterGraph: Graph = {
-  version: '0.12.0',
+  version: '0.13.0',
   generatedAt: '2026-01-01T00:00:00.000Z',
   root: '/app',
   nodes: [
