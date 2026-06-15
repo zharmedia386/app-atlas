@@ -1,6 +1,6 @@
 {
   "name": "@appatlas/dashboard",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "AppAtlas dashboard SPA — bundled into the appatlas CLI, not published separately.",
   "private": true,
   "license": "MIT",
