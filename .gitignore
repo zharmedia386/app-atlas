@@ -7,3 +7,6 @@ dist/
 
 # local scratch apps used to test scans across frameworks/languages
 sample/
+
+# Claude Code scratch (worktrees, etc.)
+.claude/
