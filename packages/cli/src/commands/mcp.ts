@@ -462,6 +462,129 @@ export async function runMcp(pathArg: string): Promise<void> {
     },
   );
 
+  // ---- prompt: build_feature_areas --------------------------------------
+  server.registerPrompt(
+    'build_feature_areas',
+    {
+      description:
+        'Instructs the AI agent to synthesize an L2a Feature Areas insight grounded in the live graph, ' +
+        'then persist it via save_insight. Run this prompt to produce or refresh the l2a-features layer.',
+    },
+    () => {
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                'You are an expert software architect. Your task is to synthesize an **L2a Feature Areas** insight for this project.',
+                '',
+                'Steps:',
+                '1. Call `get_layer_inputs` with `{ "layer": "l2a-features" }` to retrieve the structured graph data.',
+                '   The result contains:',
+                '   - `subsystems`: array of { name, nodeCount, counts } — the detected feature clusters.',
+                '   - `members`: array of { name, nodes: [{ id, type, name }] } — the nodes in each subsystem.',
+                '   - `crossEdges`: array of { source, target, relation, fromFeature, toFeature } — edges that cross subsystem boundaries.',
+                '',
+                '2. Synthesize the Feature Areas as a JSON object with EXACTLY this shape:',
+                '   {',
+                '     "features": [',
+                '       {',
+                '         "name": "<feature name — must match a subsystem name from the data>",',
+                '         "description": "<what this feature area is responsible for>",',
+                '         "subsystems": ["<subsystem names that make up this feature>"],',
+                '         "routes": ["<route node names that belong to this feature>"],',
+                '         "services": ["<service node names that belong to this feature>"],',
+                '         "tables": ["<table node names accessed by this feature>"],',
+                '         "relatedFeatures": ["<other feature names this one depends on or calls via crossEdges>"]',
+                '       }',
+                '     ]',
+                '   }',
+                '',
+                '3. Rules for synthesis:',
+                '   - Use ONLY real names from the `get_layer_inputs` data — subsystem names, node names, etc.',
+                '   - Do NOT invent routes, services, tables, or feature names that are not in the data.',
+                '   - Populate `routes`, `services`, `tables` from the `members` list for that subsystem.',
+                '   - Populate `relatedFeatures` from `crossEdges` — a feature is related if it appears as `fromFeature` or `toFeature` in a cross-edge involving this feature.',
+                '   - Be concrete and precise — this document will be used for onboarding and planning.',
+                '',
+                '4. Call `save_insight` with `{ "layer": "l2a-features", "data": <your synthesized JSON> }` to persist the result.',
+                '',
+                '5. Confirm the save was successful and report the graph hash.',
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    },
+  );
+
+  // ---- prompt: infer_connections -----------------------------------------
+  server.registerPrompt(
+    'infer_connections',
+    {
+      description:
+        'Instructs the AI agent to infer missing edges between graph nodes that are likely related ' +
+        'but have no existing edge (especially orphans and weakly-connected nodes), then persist via save_insight.',
+    },
+    () => {
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                'You are an expert software architect. Your task is to infer missing **Connections** in the architecture graph.',
+                '',
+                'Steps:',
+                '1. Call `get_layer_inputs` with `{ "layer": "connections" }` to retrieve the structured graph data.',
+                '   The result contains:',
+                '   - `nodes`: array of { id, type, name, file } — all nodes in the graph.',
+                '   - `edges`: array of { source, target, relation } — all existing edges.',
+                '   - `orphans`: node ids with degree 0 (no edges at all).',
+                '   - `weaklyConnected`: node ids with exactly 1 edge.',
+                '',
+                '2. For nodes that are clearly related but have NO edge between them — pay special attention to',
+                '   `orphans` and `weaklyConnected` nodes — propose inferred edges. Signals to look for:',
+                '   - A route whose name or path closely matches a service or controller name.',
+                '   - A service whose name suggests it uses a particular table (e.g. "UserService" → "User" table).',
+                '   - A worker or queue handler whose name matches an event or queue node.',
+                '   - Naming patterns: "XService", "XController", "X" table often imply a routesTo/dependsOn/queries chain.',
+                '',
+                '3. Synthesize the inferred edges as a JSON object with EXACTLY this shape:',
+                '   {',
+                '     "edges": [',
+                '       {',
+                '         "source": "<existing node id from the data>",',
+                '         "target": "<existing node id from the data>",',
+                '         "relation": "<one of: routesTo | dependsOn | calls | queries | emits | listensTo | enqueues | processes | uses>",',
+                '         "confidence": <number between 0 and 1>,',
+                '         "rationale": "<short explanation of why this edge is likely>"',
+                '       }',
+                '     ]',
+                '   }',
+                '',
+                '4. Rules for inference:',
+                '   - ONLY use node ids that exist in the `nodes` array from `get_layer_inputs`. Never invent ids.',
+                '   - NEVER propose an edge that already exists in the `edges` array.',
+                '   - NEVER propose an edge where source === target.',
+                '   - Be conservative: assign lower confidence (< 0.5) when evidence is weak or indirect.',
+                '   - Use the most specific relation type that fits (prefer `queries` over `uses` for service→table).',
+                '   - A high-confidence inference (≥ 0.8) requires a clear naming or structural match.',
+                '',
+                '5. Call `save_insight` with `{ "layer": "connections", "data": <your synthesized JSON> }` to persist the result.',
+                '',
+                '6. Confirm the save was successful and report the graph hash.',
+              ].join('\n'),
+            },
+          },
+        ],
+      };
+    },
+  );
+
   // Connect via stdio — after this the process stays alive until stdin closes
   const transport = new StdioServerTransport();
   await server.connect(transport);
