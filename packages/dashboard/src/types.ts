@@ -122,6 +122,11 @@ export interface GraphNode {
 export interface GraphEdge {
   id: string; source: string; target: string; relation: EdgeType;
 }
+export interface Screen {
+  path: string;
+  file: string;
+}
+
 export interface Graph {
   version: string; generatedAt: string; root: string;
   nodes: GraphNode[]; edges: GraphEdge[];
@@ -129,6 +134,7 @@ export interface Graph {
   health?: HealthReport;
   files?: FileGraph;
   violations?: ArchViolation[];
+  screens?: Screen[];
 }
 export interface SourceSnippet { file: string; from: number; snippet: string; }
 
