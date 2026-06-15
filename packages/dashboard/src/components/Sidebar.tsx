@@ -1,9 +1,9 @@
-import { Network, Activity, FolderTree, ShieldCheck, Layers, Boxes, Globe } from 'lucide-react';
+import { Network, Activity, FolderTree, ShieldCheck, Layers, Boxes, Globe, GitBranch } from 'lucide-react';
 import type { Graph, NodeType } from '../types';
 import { NODE_KIND } from '../lib/nodeMeta';
 import { cn } from '../lib/utils';
 
-type View = 'graph' | 'health' | 'files' | 'compliance' | 'system' | 'features' | 'api' | NodeType;
+type View = 'graph' | 'health' | 'files' | 'compliance' | 'system' | 'features' | 'api' | 'flows' | NodeType;
 
 const NODE_ORDER: NodeType[] = [
   'route', 'controller', 'service', 'table', 'event', 'queue', 'worker',
@@ -113,6 +113,14 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
         color="#34d399"
         isActive={view === 'api'}
         onClick={() => onViewChange('api')}
+      />
+
+      <SidebarItem
+        label="Flows · L3"
+        icon={<GitBranch size={15} strokeWidth={2} />}
+        color="#f472b6"
+        isActive={view === 'flows'}
+        onClick={() => onViewChange('flows')}
       />
 
       {activeTypes.length > 0 && (
