@@ -77,7 +77,7 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
       </p>
 
       <SidebarItem
-        label="System · L1"
+        label="System Design"
         icon={<Layers size={15} strokeWidth={2} />}
         color="#a78bfa"
         isActive={view === 'system'}
@@ -85,7 +85,7 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
       />
 
       <SidebarItem
-        label="Features · L2a"
+        label="Features"
         icon={<Boxes size={15} strokeWidth={2} />}
         color="#38bdf8"
         isActive={view === 'features'}
@@ -93,7 +93,7 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
       />
 
       <SidebarItem
-        label="API & Screens · L2b"
+        label="API & Screens"
         icon={<Globe size={15} strokeWidth={2} />}
         color="#34d399"
         isActive={view === 'api'}
@@ -101,7 +101,7 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
       />
 
       <SidebarItem
-        label="Flows · L3"
+        label="Sequence Diagram"
         icon={<GitBranch size={15} strokeWidth={2} />}
         color="#f472b6"
         isActive={view === 'flows'}
@@ -109,7 +109,7 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
       />
 
       <SidebarItem
-        label="Files · L4"
+        label="Files"
         icon={<FolderTree size={15} strokeWidth={2} />}
         color="#2dd4bf"
         isActive={view === 'files'}
@@ -123,7 +123,7 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
       />
 
       <SidebarItem
-        label="Function Flow · L5"
+        label="Function Flow"
         icon={<Workflow size={15} strokeWidth={2} />}
         color="#818cf8"
         isActive={view === 'flow'}

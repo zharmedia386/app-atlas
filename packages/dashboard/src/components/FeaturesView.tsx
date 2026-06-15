@@ -178,7 +178,7 @@ function ViewHeader() {
         <h2 className="font-display text-base font-semibold leading-none text-fg">
           Feature Areas
         </h2>
-        <p className="mt-0.5 font-mono text-[10px] text-faint">L2a · feature clusters</p>
+        <p className="mt-0.5 font-mono text-[10px] text-faint">feature clusters</p>
       </div>
     </div>
   );

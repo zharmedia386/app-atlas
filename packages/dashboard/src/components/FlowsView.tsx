@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { GitBranch, Search, Terminal } from 'lucide-react';
-import type { Graph, GraphNode, InsightsResponse, RouteSequence, StoredInsight } from '../types';
+import type { Graph, GraphNode, InsightsResponse, StoredInsight } from '../types';
 import type { EdgeType } from '../types';
-import { fetchInsights, fetchTrace } from '../api';
-import { EDGE_KIND, NODE_KIND } from '../lib/nodeMeta';
+import { fetchInsights, fetchSequenceMermaid } from '../api';
+import { MermaidDiagram } from './MermaidDiagram';
 import { cn } from '../lib/utils';
 
-// ---- L3 sequence types --------------------------------------------------------
+// ---- L3 sequence types (for AI-suggested steps) --------------------------------
 
 interface L3Step {
   from: string;
@@ -24,19 +24,6 @@ interface L3RouteSequence {
 
 interface L3SequenceData {
   sequences: L3RouteSequence[];
-}
-
-// ---- Participant dot -----------------------------------------------------------
-
-function ParticipantDot({ node }: { node: GraphNode }) {
-  const kind = NODE_KIND[node.type];
-  return (
-    <span
-      className="inline-block h-2 w-2 shrink-0 rounded-full"
-      style={{ background: kind.color }}
-      title={kind.label}
-    />
-  );
 }
 
 // ---- Method badge -------------------------------------------------------------
@@ -110,7 +97,7 @@ function NoRouteSelected() {
             Select a route
           </div>
           <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-            Select a route to see its sequence
+            Select a route to see its sequence diagram
           </p>
         </div>
       </motion.div>
@@ -118,7 +105,7 @@ function NoRouteSelected() {
   );
 }
 
-// ---- Empty state: no steps for this route ------------------------------------
+// ---- Empty state: no sequence data for this route ----------------------------
 
 function NoStepsState() {
   return (
@@ -163,16 +150,6 @@ function NoStepsState() {
   );
 }
 
-// ---- Merged step type --------------------------------------------------------
-
-interface MergedStep {
-  from: string;
-  to: string;
-  relation: EdgeType;
-  inferred: boolean;
-  note?: string;
-}
-
 // ---- Sequence panel ----------------------------------------------------------
 
 function SequencePanel({
@@ -182,30 +159,40 @@ function SequencePanel({
   route: GraphNode;
   insights: InsightsResponse | null;
 }) {
-  const [seq, setSeq] = useState<RouteSequence | null>(null);
+  const [mermaidCode, setMermaidCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const fetchedRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (fetchedRef.current === route.id) return;
     let cancelled = false;
-    setSeq(null);
+    setMermaidCode(null);
+    setFetchError(null);
     setLoading(true);
     fetchedRef.current = null;
 
     async function load() {
-      let result: RouteSequence | null = null;
+      let result: string | null = null;
+      let err: string | null = null;
       try {
-        result = await fetchTrace(route.id);
+        result = await fetchSequenceMermaid(route.id);
       } catch {
         try {
-          result = await fetchTrace(route.name);
-        } catch {
-          result = null;
+          result = await fetchSequenceMermaid(route.name);
+        } catch (e2) {
+          err = e2 instanceof Error ? e2.message : 'sequence fetch failed';
         }
       }
       if (!cancelled) {
-        setSeq(result);
+        if (result !== null && result.trim().length > 0) {
+          setMermaidCode(result);
+        } else if (err) {
+          setFetchError(err);
+        } else {
+          // Empty response — no sequence data
+          setMermaidCode('');
+        }
         setLoading(false);
         fetchedRef.current = route.id;
       }
@@ -217,62 +204,15 @@ function SequencePanel({
     };
   }, [route.id, route.name]);
 
-  // Pull l3-sequence data for this route
+  // Pull l3-sequence insight steps for this route (shown below as AI suggestions)
   const l3 = insights?.layers['l3-sequence'] as
     | StoredInsight<L3SequenceData>
     | undefined;
-
   const l3Route = l3?.data.sequences.find((s) => s.route === route.id);
+  const inferredSteps = l3Route?.steps.filter((s) => s.inferred) ?? [];
 
-  // Build merged steps: static first, then inferred ones not already present
-  const mergedSteps: MergedStep[] = [];
-
-  const staticMessages = seq?.messages ?? [];
-
-  // Collect all participants from static trace
-  const staticParticipants = seq?.participants ?? [];
-
-  for (const msg of staticMessages) {
-    mergedSteps.push({
-      from: msg.from,
-      to: msg.to,
-      relation: msg.relation,
-      inferred: false,
-    });
-  }
-
-  if (l3Route) {
-    const staticKeys = new Set(
-      staticMessages.map((m) => `${m.from}:${m.to}:${m.relation}`),
-    );
-    for (const step of l3Route.steps) {
-      const key = `${step.from}:${step.to}:${step.relation}`;
-      if (!staticKeys.has(key)) {
-        mergedSteps.push({
-          from: step.from,
-          to: step.to,
-          relation: step.relation,
-          inferred: step.inferred === true,
-          note: step.note,
-        });
-      }
-    }
-  }
-
-  // Build a lookup of all participants (static + route itself)
-  const participantMap = new Map<string, GraphNode>();
-  for (const p of staticParticipants) {
-    participantMap.set(p.id, p);
-  }
-  participantMap.set(route.id, route);
-
-  function resolveNode(id: string): GraphNode | undefined {
-    return participantMap.get(id);
-  }
-
-  const hasStatic = staticMessages.length > 0;
-  const hasInferred = mergedSteps.some((s) => s.inferred);
-  const hasAny = mergedSteps.length > 0;
+  const hasSequence = mermaidCode !== null && mermaidCode.trim().length > 0;
+  const isEmpty = mermaidCode === '' && !loading && !fetchError;
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -288,137 +228,75 @@ function SequencePanel({
             {typeof route.meta?.path === 'string' ? route.meta.path : route.name}
           </span>
         </div>
-        {hasInferred && (
-          <p className="mt-1.5 font-mono text-[10px] text-faint">
-            <span
-              className="inline-block rounded-sm px-1 py-0.5 font-semibold"
-              style={{ background: '#fbbf2418', color: '#fbbf24', border: '1px solid #fbbf2430' }}
-            >
-              ~ inferred
-            </span>{' '}
-            steps are AI-inferred; verify before relying on them.
-          </p>
-        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-5">
+        {/* Loading spinner */}
         {loading && (
-          <div className="flex h-full items-center justify-center">
+          <div className="flex h-32 items-center justify-center">
             <span className="block h-5 w-5 animate-spin rounded-full border-2 border-route/30 border-t-route" />
           </div>
         )}
 
-        {!loading && !hasAny && (
-          <NoStepsState />
+        {/* Fetch error */}
+        {!loading && fetchError && (
+          <div className="rounded-xl border border-line bg-[#06070a] px-4 py-3">
+            <p className="font-mono text-[11px] text-[#f87171]">
+              Failed to load sequence: {fetchError}
+            </p>
+          </div>
         )}
 
-        {!loading && hasAny && (
-          <div className="overflow-hidden rounded-xl border border-line bg-[#06070a]">
-            <div className="p-3 space-y-1">
-              {/* Entry point */}
-              <div className="mb-2 flex items-center gap-2 pb-2 border-b border-line/60">
-                <ParticipantDot node={route} />
-                <span className="font-mono text-[11px] text-fg truncate">{route.name}</span>
-                <span className="ml-auto font-mono text-[9px] uppercase tracking-widest text-[#2dd4bf]/70">
-                  entry
-                </span>
-              </div>
+        {/* No data / empty sequence */}
+        {isEmpty && <NoStepsState />}
 
-              {/* Message rows */}
-              {mergedSteps.map((step, i) => {
-                const fromNode = resolveNode(step.from);
-                const toNode = resolveNode(step.to);
-                const edgeColor = EDGE_KIND[step.relation]?.color ?? '#565d70';
-                const isInferred = step.inferred;
+        {/* Mermaid sequence diagram (primary view) */}
+        {!loading && hasSequence && (
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <MermaidDiagram code={mermaidCode} />
+          </motion.div>
+        )}
 
-                return (
-                  <motion.div
+        {/* AI-suggested inferred steps (secondary, below diagram) */}
+        {!loading && hasSequence && inferredSteps.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.1, duration: 0.3 }}
+            className="mt-4"
+          >
+            <p className="mb-2 font-mono text-[9px] uppercase tracking-[0.16em] text-faint">
+              AI-suggested steps
+            </p>
+            <div className="overflow-hidden rounded-xl border border-line bg-[#06070a]">
+              <div className="p-3 space-y-1">
+                {inferredSteps.map((step, i) => (
+                  <div
                     key={i}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      delay: 0.04 * i,
-                      duration: 0.25,
-                      ease: [0.16, 1, 0.3, 1],
-                    }}
-                    className={cn(
-                      'flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/[0.03]',
-                      isInferred && 'opacity-80',
-                    )}
+                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 opacity-80"
                     title={step.note}
                   >
-                    {/* From participant */}
-                    <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                      {fromNode && <ParticipantDot node={fromNode} />}
-                      <span
-                        className={cn(
-                          'truncate font-mono text-[10.5px]',
-                          isInferred ? 'text-faint' : 'text-muted',
-                        )}
-                      >
-                        {fromNode?.name ?? step.from}
-                      </span>
-                    </div>
-
-                    {/* Arrow + relation */}
-                    <div className="flex shrink-0 flex-col items-center gap-0.5">
-                      <span
-                        className="font-mono text-[8.5px] uppercase tracking-widest"
-                        style={{ color: isInferred ? '#fbbf24' : edgeColor }}
-                      >
-                        {step.relation}
-                        {isInferred && ' ~'}
-                      </span>
-                      <span
-                        style={{ color: isInferred ? '#fbbf24' : edgeColor }}
-                        className={cn('text-xs leading-none', isInferred && 'opacity-70')}
-                      >
-                        {isInferred ? '⤳' : '→'}
-                      </span>
-                    </div>
-
-                    {/* To participant */}
-                    <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
-                      <span
-                        className={cn(
-                          'truncate text-right font-mono text-[10.5px]',
-                          isInferred ? 'text-faint' : 'text-muted',
-                        )}
-                      >
-                        {toNode?.name ?? step.to}
-                      </span>
-                      {toNode && <ParticipantDot node={toNode} />}
-                    </div>
-                  </motion.div>
-                );
-              })}
-
-              {/* Legend for inferred if any */}
-              {hasInferred && (
-                <div className="mt-2 border-t border-line/60 pt-2 font-mono text-[9px] text-faint">
-                  ⤳ AI-inferred · hover for rationale
-                </div>
-              )}
+                    <span className="font-mono text-[10px] text-faint truncate flex-1">
+                      {step.from}
+                    </span>
+                    <span className="font-mono text-[9px] text-[#fbbf24] shrink-0">
+                      {step.relation} ⤳
+                    </span>
+                    <span className="font-mono text-[10px] text-faint truncate flex-1 text-right">
+                      {step.to}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="border-t border-line/60 px-3 py-1.5 font-mono text-[9px] text-faint">
+                ⤳ AI-inferred · hover for rationale
+              </div>
             </div>
-          </div>
-        )}
-
-        {/* Source legend */}
-        {!loading && hasAny && (
-          <div className="mt-3 flex items-center gap-3 font-mono text-[9px] text-faint">
-            {hasStatic && (
-              <span className="flex items-center gap-1">
-                <span className="inline-block h-1.5 w-4 rounded-full bg-[#565d70]" />
-                static trace
-              </span>
-            )}
-            {hasInferred && (
-              <span className="flex items-center gap-1">
-                <span className="inline-block h-1.5 w-4 rounded-full bg-[#fbbf24] opacity-70" />
-                AI-inferred
-              </span>
-            )}
-          </div>
+          </motion.div>
         )}
       </div>
     </div>
@@ -438,9 +316,9 @@ function ViewHeader() {
       </span>
       <div>
         <h2 className="font-display text-base font-semibold leading-none text-fg">
-          Flows
+          Sequence Diagram
         </h2>
-        <p className="mt-0.5 font-mono text-[10px] text-faint">L3 · request sequences</p>
+        <p className="mt-0.5 font-mono text-[10px] text-faint">request sequences</p>
       </div>
     </div>
   );
@@ -556,7 +434,7 @@ export function FlowsView({ graph }: FlowsViewProps) {
           </div>
         </div>
 
-        {/* Right panel: sequence viewer */}
+        {/* Right panel: sequence diagram */}
         <div className="flex flex-1 flex-col overflow-hidden">
           {!selectedRoute ? (
             <NoRouteSelected />

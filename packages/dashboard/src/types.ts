@@ -28,10 +28,53 @@ export interface L1SystemEntry {
   dataStores: string[];
 }
 
-export interface L1SystemData {
+export type L1ComponentKind =
+  | 'frontend'
+  | 'backend'
+  | 'api'
+  | 'database'
+  | 'cache'
+  | 'queue'
+  | 'storage'
+  | 'auth'
+  | 'realtime'
+  | 'external'
+  | 'other';
+
+export interface L1Component {
+  id: string;
+  name: string;
+  kind: L1ComponentKind;
+  tech?: string;
+}
+
+export interface L1Interaction {
+  from: string;
+  to: string;
+  label?: string;
+}
+
+/** New component-graph data shape (produced by build_system_design v2+) */
+export interface L1SystemDataV2 {
+  summary: string;
+  components: L1Component[];
+  interactions: L1Interaction[];
+  notes?: string;
+}
+
+/** Legacy data shape (produced by build_system_design v1) */
+export interface L1SystemDataV1 {
   summary: string;
   systems: L1SystemEntry[];
   notes?: string;
+}
+
+/** Union of both shapes */
+export type L1SystemData = L1SystemDataV2 | L1SystemDataV1;
+
+/** Type guard: new shape has components array */
+export function isL1V2(data: L1SystemData): data is L1SystemDataV2 {
+  return 'components' in data && Array.isArray((data as L1SystemDataV2).components);
 }
 
 export interface InsightsResponse {

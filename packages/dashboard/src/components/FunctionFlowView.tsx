@@ -221,7 +221,7 @@ function ViewHeader() {
         <h2 className="font-display text-base font-semibold leading-none text-fg">
           Function Flow
         </h2>
-        <p className="mt-0.5 font-mono text-[10px] text-faint">L5 · method flowcharts</p>
+        <p className="mt-0.5 font-mono text-[10px] text-faint">method flowcharts</p>
       </div>
     </div>
   );
