@@ -21,6 +21,7 @@ import { resolveArchConfig } from './presets.js';
 import type { ArchConfigInput } from './presets.js';
 import type { Adapter } from './adapters/adapter.js';
 import type { Graph } from './types.js';
+import { collectScreens } from './screens.js';
 
 export interface ScanOptions extends ScannerOptions {
   generatedAt?: string;
@@ -58,6 +59,7 @@ export function scan(root: string, options: ScanOptions = {}): Graph {
   const graph = buildGraph({ root, nodes, edges, generatedAt: options.generatedAt });
   graph.health = analyzeHealth(project, graph, root);
   graph.files = fileDependencies(project, root);
+  graph.screens = collectScreens(project, root);
   if (options.architecture && graph.files) {
     graph.violations = checkArchitecture(graph.files, resolveArchConfig(options.architecture));
   }

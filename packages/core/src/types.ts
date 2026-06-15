@@ -47,6 +47,7 @@ export interface Graph {
   health?: import('./health.js').HealthReport;
   files?: import('./file-deps.js').FileGraph;
   violations?: import('./architecture.js').ArchViolation[];
+  screens?: import('./screens.js').Screen[];
 }
 
 export interface DiscoverResult {
