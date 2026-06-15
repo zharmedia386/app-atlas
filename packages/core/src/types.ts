@@ -44,6 +44,8 @@ export interface Graph {
   nodes: GraphNode[];
   edges: GraphEdge[];
   stats: Record<NodeType, number>;
+  /** Sorted union of `dependencies` + `devDependencies` key names from package.json. */
+  dependencies?: string[];
   health?: import('./health.js').HealthReport;
   files?: import('./file-deps.js').FileGraph;
   violations?: import('./architecture.js').ArchViolation[];

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createProject, type ScannerOptions } from './scanner.js';
 import { NestAdapter } from './adapters/nest.js';
 import { PrismaAdapter } from './adapters/prisma.js';
@@ -22,6 +24,26 @@ import type { ArchConfigInput } from './presets.js';
 import type { Adapter } from './adapters/adapter.js';
 import type { Graph } from './types.js';
 import { collectScreens } from './screens.js';
+
+/** Read `dependencies` + `devDependencies` key names from `<root>/package.json`.
+ *  Returns a sorted, deduplicated array. Returns [] if package.json is absent or unreadable.
+ */
+function readPackageDependencies(root: string): string[] {
+  try {
+    const raw = readFileSync(join(root, 'package.json'), 'utf8');
+    const pkg = JSON.parse(raw) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const names = new Set<string>([
+      ...Object.keys(pkg.dependencies ?? {}),
+      ...Object.keys(pkg.devDependencies ?? {}),
+    ]);
+    return [...names].sort();
+  } catch {
+    return [];
+  }
+}
 
 export interface ScanOptions extends ScannerOptions {
   generatedAt?: string;
@@ -57,6 +79,7 @@ export function scan(root: string, options: ScanOptions = {}): Graph {
   const edges = results.flatMap((r) => r.edges);
 
   const graph = buildGraph({ root, nodes, edges, generatedAt: options.generatedAt });
+  graph.dependencies = readPackageDependencies(root);
   graph.health = analyzeHealth(project, graph, root);
   graph.files = fileDependencies(project, root);
   graph.screens = collectScreens(project, root);
