@@ -1,9 +1,9 @@
-import { Network, Activity, FolderTree, ShieldCheck, Layers, Boxes } from 'lucide-react';
+import { Network, Activity, FolderTree, ShieldCheck, Layers, Boxes, Globe } from 'lucide-react';
 import type { Graph, NodeType } from '../types';
 import { NODE_KIND } from '../lib/nodeMeta';
 import { cn } from '../lib/utils';
 
-type View = 'graph' | 'health' | 'files' | 'compliance' | 'system' | 'features' | NodeType;
+type View = 'graph' | 'health' | 'files' | 'compliance' | 'system' | 'features' | 'api' | NodeType;
 
 const NODE_ORDER: NodeType[] = [
   'route', 'controller', 'service', 'table', 'event', 'queue', 'worker',
@@ -105,6 +105,14 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
         color="#38bdf8"
         isActive={view === 'features'}
         onClick={() => onViewChange('features')}
+      />
+
+      <SidebarItem
+        label="API & Screens · L2b"
+        icon={<Globe size={15} strokeWidth={2} />}
+        color="#34d399"
+        isActive={view === 'api'}
+        onClick={() => onViewChange('api')}
       />
 
       {activeTypes.length > 0 && (

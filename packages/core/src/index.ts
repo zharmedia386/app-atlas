@@ -24,3 +24,5 @@ export { functionFlowchart } from './flowchart.js';
 export type { FlowchartResult } from './flowchart.js';
 export { graphHash, buildLayerInputs } from './insights.js';
 export type { InsightLayer, StoredInsight } from './insights.js';
+export { collectScreens } from './screens.js';
+export type { Screen } from './screens.js';
