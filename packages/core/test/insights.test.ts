@@ -172,7 +172,6 @@ describe('buildLayerInputs — l1-system', () => {
 describe('buildLayerInputs — unsupported layers', () => {
   const unsupportedLayers: InsightLayer[] = [
     'l2b-api',
-    'l3-sequence',
     'l4-files',
     'l5-flow',
   ];
@@ -183,6 +182,138 @@ describe('buildLayerInputs — unsupported layers', () => {
       expect(typeof result.note).toBe('string');
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// l3-sequence graph:
+//   route A: GET /items → service:ItemService → table:Item  (2 downstream steps)
+//   route B: GET /ping  (no outgoing edges — orphan route)
+// ---------------------------------------------------------------------------
+
+const sequenceGraph: Graph = {
+  version: '0.12.0',
+  generatedAt: '2026-01-01T00:00:00.000Z',
+  root: '/app',
+  nodes: [
+    {
+      id: 'route:GET /items',
+      type: 'route',
+      name: 'GET /items',
+      file: 'src/items/items.controller.ts',
+      line: 5,
+      meta: { method: 'GET', path: '/items' },
+    },
+    {
+      id: 'service:ItemService',
+      type: 'service',
+      name: 'ItemService',
+      file: 'src/items/items.service.ts',
+      line: 3,
+    },
+    {
+      id: 'table:Item',
+      type: 'table',
+      name: 'Item',
+      file: 'prisma/schema.prisma',
+      line: 1,
+    },
+    {
+      id: 'route:GET /ping',
+      type: 'route',
+      name: 'GET /ping',
+      file: 'src/ping/ping.controller.ts',
+      line: 1,
+      meta: { method: 'GET', path: '/ping' },
+    },
+  ],
+  edges: [
+    { id: 'e1', source: 'route:GET /items', target: 'service:ItemService', relation: 'dependsOn' },
+    { id: 'e2', source: 'service:ItemService', target: 'table:Item', relation: 'queries' },
+  ],
+  stats: {
+    route: 2,
+    controller: 0,
+    service: 1,
+    table: 1,
+    event: 0,
+    queue: 0,
+    worker: 0,
+    guard: 0,
+    interceptor: 0,
+    pipe: 0,
+    middleware: 0,
+  },
+};
+
+describe('buildLayerInputs — l3-sequence', () => {
+  const inputs = buildLayerInputs(sequenceGraph, 'l3-sequence') as {
+    routes: Array<{ id: string; method?: string; path?: string }>;
+    traces: Array<{
+      route: string;
+      participants: Array<{ id: string; type: string; name: string }>;
+      steps: Array<{ from: string; to: string; relation: string }>;
+    }>;
+    orphanRoutes: string[];
+  };
+
+  it('returns an object (not the stub note)', () => {
+    expect(typeof inputs).toBe('object');
+    expect(inputs).not.toBeNull();
+    expect('note' in inputs).toBe(false);
+  });
+
+  it('has "routes" key with all route nodes', () => {
+    expect(Array.isArray(inputs.routes)).toBe(true);
+    expect(inputs.routes.length).toBe(2);
+  });
+
+  it('routes entries have id, method, path', () => {
+    const r = inputs.routes.find((x) => x.id === 'route:GET /items');
+    expect(r).toBeDefined();
+    expect(r!.method).toBe('GET');
+    expect(r!.path).toBe('/items');
+  });
+
+  it('has "traces" key with one entry per route', () => {
+    expect(Array.isArray(inputs.traces)).toBe(true);
+    expect(inputs.traces.length).toBe(2);
+  });
+
+  it('the traced route has 2 steps (service + table)', () => {
+    const trace = inputs.traces.find((t) => t.route === 'route:GET /items');
+    expect(trace).toBeDefined();
+    expect(trace!.steps.length).toBe(2);
+  });
+
+  it('trace steps carry from, to, relation', () => {
+    const trace = inputs.traces.find((t) => t.route === 'route:GET /items');
+    expect(trace!.steps[0].from).toBe('route:GET /items');
+    expect(trace!.steps[0].to).toBe('service:ItemService');
+    expect(trace!.steps[0].relation).toBe('dependsOn');
+    expect(trace!.steps[1].relation).toBe('queries');
+  });
+
+  it('trace participants include id, type, name', () => {
+    const trace = inputs.traces.find((t) => t.route === 'route:GET /items');
+    expect(trace!.participants.length).toBeGreaterThan(0);
+    const p = trace!.participants[0];
+    expect(typeof p.id).toBe('string');
+    expect(typeof p.type).toBe('string');
+    expect(typeof p.name).toBe('string');
+  });
+
+  it('has "orphanRoutes" key', () => {
+    expect(Array.isArray(inputs.orphanRoutes)).toBe(true);
+  });
+
+  it('orphanRoutes contains route with no downstream edges', () => {
+    // GET /ping has no outgoing edges → routeSequence returns 0 messages
+    expect(inputs.orphanRoutes).toContain('route:GET /ping');
+  });
+
+  it('orphanRoutes does NOT contain the route with a trace', () => {
+    expect(inputs.orphanRoutes).not.toContain('route:GET /items');
+  });
 });
 
 // ---------------------------------------------------------------------------

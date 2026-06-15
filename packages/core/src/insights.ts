@@ -1,6 +1,7 @@
 import type { Graph } from './types.js';
 import { overview } from './query.js';
 import { subsystems } from './subsystems.js';
+import { routeSequence } from './sequence.js';
 
 // ---------------------------------------------------------------------------
 // Layer types
@@ -86,6 +87,9 @@ export function buildLayerInputs(graph: Graph, layer: InsightLayer): object {
   }
   if (layer === 'connections') {
     return buildConnectionsInputs(graph);
+  }
+  if (layer === 'l3-sequence') {
+    return buildL3SequenceInputs(graph);
   }
   return { note: `Layer "${layer}" is not yet supported in this increment.` };
 }
@@ -191,6 +195,36 @@ function buildConnectionsInputs(graph: Graph): object {
   }));
 
   return { nodes, edges, orphans, weaklyConnected };
+}
+
+function buildL3SequenceInputs(graph: Graph): object {
+  const routeNodes = graph.nodes.filter((n) => n.type === 'route');
+
+  const routes = routeNodes.map((n) => ({
+    id: n.id,
+    method: typeof n.meta?.['method'] === 'string' ? n.meta['method'] : undefined,
+    path: typeof n.meta?.['path'] === 'string' ? n.meta['path'] : n.name,
+  }));
+
+  const traces = routeNodes.map((n) => {
+    // routeSequence is resilient — returns null when route not found
+    const seq = routeSequence(graph, n.id);
+    return {
+      route: n.id,
+      participants: (seq?.participants ?? []).map((p) => ({
+        id: p.id,
+        type: p.type,
+        name: p.name,
+      })),
+      steps: seq?.messages ?? [],
+    };
+  });
+
+  const orphanRoutes = traces
+    .filter((t) => t.steps.length === 0)
+    .map((t) => t.route);
+
+  return { routes, traces, orphanRoutes };
 }
 
 function buildL1Inputs(graph: Graph): object {

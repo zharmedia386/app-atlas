@@ -271,6 +271,7 @@ AppAtlas also registers **MCP prompts** that guide an AI agent (Claude, Cursor) 
 | `build_system_design` | _(none)_ | Instructs the agent to call `get_layer_inputs` with `l1-system`, synthesize an L1 System Design JSON (systems, entryPoints, dataStores), then call `save_insight` to cache it in `.appatlas/insights/l1-system.json` |
 | `build_feature_areas` | _(none)_ | Instructs the agent to call `get_layer_inputs` with `l2a-features`, synthesize feature-area JSON (name, description, subsystems, routes, services, tables, relatedFeatures), then call `save_insight` to cache it in `.appatlas/insights/l2a-features.json` |
 | `infer_connections` | _(none)_ | Instructs the agent to call `get_layer_inputs` with `connections`, identify node pairs that are clearly related but have no edge (especially orphans and weakly-connected nodes), propose AI-inferred edges with confidence scores and rationale, then call `save_insight` to cache them in `.appatlas/insights/connections.json` |
+| `build_sequences` | _(none)_ | Instructs the agent to call `get_layer_inputs` with `l3-sequence`, enrich statically thin or missing traces (orphan routes) with conservatively inferred steps (marked `inferred: true`), then call `save_insight` to cache the sequences in `.appatlas/insights/l3-sequence.json` |
 
 ### Insights storage (`.appatlas/insights/`)
 
