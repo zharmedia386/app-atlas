@@ -257,15 +257,31 @@ The server scans the project fresh on startup (no prior `appatlas scan` required
 | `get_context` | Deterministic Markdown architecture context — overview, subsystems, routes, data, health. Paste directly into AI system prompts. |
 | `get_file_graph` | File-level import/export graph: all source file nodes (path, LOC, import/export counts), directed import edges, and circular-dependency cycles |
 | `get_violations` | All architecture rule violations (layer dependency breaches) detected by the rules configured in `appatlas.config`. Returns `[]` if no rules are configured or no violations found. |
+| `get_layer_inputs` | `layer` (InsightLayer) | Returns the structured data slice an AI agent needs to synthesize an insight for the given layer. For `l1-system`: overview stats, subsystem list, route method+path, table names, and edge relation counts. |
+| `save_insight` | `layer` (InsightLayer), `data` (object) | Persists a synthesized insight to `.appatlas/insights/<layer>.json` tagged with the current graph hash. The REST endpoint `/api/insights` marks it `stale: true` when the graph changes. |
 
 ### Prompts
 
-AppAtlas also registers two **MCP prompts** that guide an AI agent (Claude, Cursor) to narrate your architecture. AppAtlas itself adds no LLM — it serves the graph structure and a guiding prompt; the agent does the narration.
+AppAtlas also registers **MCP prompts** that guide an AI agent (Claude, Cursor) to narrate or document your architecture. AppAtlas itself adds no LLM — it serves the graph structure and a guiding prompt; the agent does the narration.
 
 | Prompt | Args | What it does |
 |---|---|---|
 | `explain_architecture` | _(none)_ | Instructs the agent to call `get_overview` + `get_subsystems`, then narrate the full architecture grouped by subsystem, citing `file:line` for every claim |
 | `explain_subsystem` | `subsystem` (string) | Instructs the agent to `trace_route` on every route in the named subsystem and explain its responsibility, request flow, and files |
+| `build_system_design` | _(none)_ | Instructs the agent to call `get_layer_inputs` with `l1-system`, synthesize an L1 System Design JSON (systems, entryPoints, dataStores), then call `save_insight` to cache it in `.appatlas/insights/l1-system.json` |
+
+### Insights storage (`.appatlas/insights/`)
+
+The `save_insight` tool persists AI-synthesized layered views next to `graph.json`:
+
+```
+.appatlas/
+  graph.json          ← static architecture graph
+  insights/
+    l1-system.json    ← L1 System Design (systems, entry points, data stores)
+```
+
+Each insight is tagged with a `graphHash` (stable FNV-1a hash of node ids + edge keys). The `/api/insights` REST endpoint returns all stored insights annotated with `stale: false|true` — an insight is stale when the current graph hash differs from the one at generation time. Stale insights are kept on disk and never auto-deleted; the agent re-runs the relevant prompt to refresh them.
 
 **Example** — In Claude Desktop or Claude Code (with AppAtlas MCP configured), run the `explain_subsystem` prompt with `subsystem=projects`. The agent will call `get_subsystems`, find the `projects` cluster, trace each route, and narrate the full request flow from route to service to table, citing file:line.
 

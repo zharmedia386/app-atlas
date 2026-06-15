@@ -22,3 +22,5 @@ export { routeSequence, toMermaidSequence } from './sequence.js';
 export type { RouteSequence } from './sequence.js';
 export { functionFlowchart } from './flowchart.js';
 export type { FlowchartResult } from './flowchart.js';
+export { graphHash, buildLayerInputs } from './insights.js';
+export type { InsightLayer, StoredInsight } from './insights.js';

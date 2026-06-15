@@ -1,5 +1,5 @@
-import { scan, overview, listNodes, findNodes, nodeDetail, toMermaid, subsystems, traceRoute, toAgentContext } from '@appatlas/core';
-import type { NodeType } from '@appatlas/core';
+import { scan, overview, listNodes, findNodes, nodeDetail, toMermaid, subsystems, traceRoute, toAgentContext, graphHash, buildLayerInputs } from '@appatlas/core';
+import type { NodeType, InsightLayer } from '@appatlas/core';
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -7,11 +7,17 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { loadConfig } from '../config.js';
 import { resolveSafeSource, isWithinRoot } from '../server.js';
+import { saveInsight, insightsDir } from '../insights-store.js';
 
 // All valid NodeType values — mirrors types.ts
 const NODE_TYPES: [NodeType, ...NodeType[]] = [
   'route', 'controller', 'service', 'table',
   'event', 'queue', 'worker', 'guard', 'interceptor', 'pipe', 'middleware',
+];
+
+// All valid InsightLayer values — mirrors insights.ts
+const INSIGHT_LAYERS: [InsightLayer, ...InsightLayer[]] = [
+  'l1-system', 'l2a-features', 'l2b-api', 'l3-sequence', 'l4-files', 'l5-flow', 'connections',
 ];
 
 export async function runMcp(pathArg: string): Promise<void> {
@@ -254,6 +260,115 @@ export async function runMcp(pathArg: string): Promise<void> {
     () => {
       return {
         content: [{ type: 'text', text: JSON.stringify(graph.violations ?? [], null, 2) }],
+      };
+    },
+  );
+
+  // ---- tool: get_layer_inputs --------------------------------------------
+  server.registerTool(
+    'get_layer_inputs',
+    {
+      description:
+        'Return the structured data slice an AI agent needs to synthesize the given insight layer. ' +
+        'For l1-system this includes the overview, subsystems, routes, tables, and edge relation counts. ' +
+        'Use this before calling save_insight to ground your synthesis in real graph data.',
+      inputSchema: {
+        layer: z
+          .enum(INSIGHT_LAYERS)
+          .describe('The insight layer to retrieve inputs for (e.g. "l1-system")'),
+      },
+    },
+    (args) => {
+      const inputs = buildLayerInputs(graph, args.layer);
+      return {
+        content: [{ type: 'text', text: JSON.stringify(inputs, null, 2) }],
+      };
+    },
+  );
+
+  // ---- tool: save_insight ------------------------------------------------
+  server.registerTool(
+    'save_insight',
+    {
+      description:
+        'Save a synthesized insight for the given layer to disk (.appatlas/insights/<layer>.json). ' +
+        'The insight is tagged with the current graph hash so staleness can be detected later. ' +
+        'Call get_layer_inputs first to obtain the data needed for synthesis.',
+      inputSchema: {
+        layer: z
+          .enum(INSIGHT_LAYERS)
+          .describe('The insight layer being saved (e.g. "l1-system")'),
+        data: z
+          .record(z.string(), z.unknown())
+          .describe('The synthesized insight data as a JSON object'),
+      },
+    },
+    (args) => {
+      const hash = graphHash(graph);
+      const stored = saveInsight(root, config.outDir, args.layer, args.data, hash);
+      const path = insightsDir(root, config.outDir) + `/${args.layer}.json`;
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({ ok: true, path, layer: stored.layer, graphHash: stored.graphHash }),
+          },
+        ],
+      };
+    },
+  );
+
+  // ---- prompt: build_system_design --------------------------------------
+  server.registerPrompt(
+    'build_system_design',
+    {
+      description:
+        'Instructs the AI agent to synthesize an L1 System Design insight grounded in the live graph, ' +
+        'then persist it via save_insight. Run this prompt to produce or refresh the l1-system layer.',
+    },
+    () => {
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: [
+                'You are an expert software architect. Your task is to synthesize an **L1 System Design** insight for this project.',
+                '',
+                'Steps:',
+                '1. Call `get_layer_inputs` with `{ "layer": "l1-system" }` to retrieve the structured graph data.',
+                '   The result contains: overview (counts), subsystems (components), routes (method+path), tables (data stores), and relations (edge counts).',
+                '',
+                '2. Synthesize the L1 System Design as a JSON object with EXACTLY this shape:',
+                '   {',
+                '     "summary": "<1-2 sentence description of what this system does>",',
+                '     "systems": [',
+                '       {',
+                '         "name": "<subsystem name from the data>",',
+                '         "description": "<what this part of the system is responsible for>",',
+                '         "subsystems": ["<child subsystem names if any>"],',
+                '         "entryPoints": ["<route paths that enter this system, e.g. GET /users>"],',
+                '         "dataStores": ["<table names this system accesses>"]',
+                '       }',
+                '     ],',
+                '     "notes": "<optional: cross-cutting concerns, patterns, or architectural observations>"',
+                '   }',
+                '',
+                '3. Rules for synthesis:',
+                '   - Use ONLY real subsystem names, route paths, and table names from the get_layer_inputs data.',
+                '   - Do NOT invent routes, tables, or subsystems that are not in the data.',
+                '   - Group routes by their subsystem membership from the data.',
+                '   - dataStores must be actual table names from the "tables" list in the data.',
+                '   - Be concrete and precise — this document will be used for onboarding and planning.',
+                '',
+                '4. Call `save_insight` with `{ "layer": "l1-system", "data": <your synthesized JSON> }` to persist the result.',
+                '',
+                '5. Confirm the save was successful and report the graph hash.',
+              ].join('\n'),
+            },
+          },
+        ],
       };
     },
   );
