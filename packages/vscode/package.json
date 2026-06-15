@@ -2,7 +2,7 @@
   "name": "appatlas-vscode",
   "displayName": "AppAtlas — Architecture Observatory",
   "description": "Scan your JS/TS backend into an interactive architecture graph, health report, and compliance check — inside VS Code.",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": true,
   "publisher": "zharmedia386",
   "license": "MIT",

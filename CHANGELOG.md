@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - 2026-06-15
+
+### Added
+- **AI insights — layered understanding (L1–L5), MCP-driven.** AppAtlas stays
+  AI-free; your agent (Claude/Cursor) generates the layers via MCP prompts/tools
+  and they're saved to `.appatlas/insights/` (content-hash cached, gitignored — no
+  DB, no keys). Dashboard "Layers" navigation:
+  - **L1 System Design** (`build_system_design`), **L2a Feature Areas**
+    (`build_feature_areas`), **L2b API & Screens** (static + Next.js page discovery),
+    **L3 Flows** (sequences + `build_sequences` gap-fill), **L4 Files**, **L5 Function Flow**.
+  - **AI-inferred edges** (`infer_connections`) — connects nodes static analysis
+    misses, shown as dashed/confidence-tagged edges distinct from verified ones.
+  - MCP tools `get_layer_inputs` / `save_insight`; `/api/insights` endpoint.
+
 ## [0.12.0] - 2026-06-12
 
 ### Added
