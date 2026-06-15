@@ -13,8 +13,9 @@ import { ExportMenu } from './components/ExportMenu';
 import { HealthView } from './components/HealthView';
 import { FilesView } from './components/FilesView';
 import { ComplianceView } from './components/ComplianceView';
+import { SystemView } from './components/SystemView';
 
-type View = 'graph' | 'health' | 'files' | 'compliance' | NodeType;
+type View = 'graph' | 'health' | 'files' | 'compliance' | 'system' | NodeType;
 
 const THEME_KEY = 'appatlas.theme';
 
@@ -152,6 +153,8 @@ export function App() {
                   <FilesView graph={graph} />
                 ) : view === 'compliance' ? (
                   <ComplianceView graph={graph} />
+                ) : view === 'system' ? (
+                  <SystemView graph={graph} />
                 ) : (
                   <ExplorerList
                     graph={graph}

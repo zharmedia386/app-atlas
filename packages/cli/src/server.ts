@@ -1,7 +1,9 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { readFileSync, existsSync, statSync, realpathSync, watchFile } from 'node:fs';
-import { join, resolve, extname, relative, isAbsolute } from 'node:path';
-import { toMermaid, toAgentContext, routeSequence, toMermaidSequence, functionFlowchart } from '@appatlas/core';
+import { join, resolve, extname, relative, isAbsolute, dirname } from 'node:path';
+import { toMermaid, toAgentContext, routeSequence, toMermaidSequence, functionFlowchart, graphHash } from '@appatlas/core';
+import type { Graph } from '@appatlas/core';
+import { readAllInsights } from './insights-store.js';
 
 // ---------------------------------------------------------------------------
 // Local-target guard — used by the proxy endpoint
@@ -81,6 +83,7 @@ export function createDashboardServer(config: ServerConfig) {
     if (path === '/api/trace') return sendTrace(res, config, url);
     if (path === '/api/flow') return sendFlow(res, config, url);
     if (path === '/api/events') return sendEvents(res, sseClients);
+    if (path === '/api/insights') return sendInsights(res, config);
     return sendStatic(res, config, path);
   });
 }
@@ -319,6 +322,34 @@ function sendFlow(res: ServerResponse, config: ServerConfig, url: URL): void {
   const result = functionFlowchart(real, isNaN(line) ? 1 : line);
   res.writeHead(200, { 'content-type': 'application/json' });
   res.end(JSON.stringify(result ?? { error: 'no function found' }));
+}
+
+function sendInsights(res: ServerResponse, config: ServerConfig): void {
+  if (!existsSync(config.graphFile)) {
+    res.writeHead(404, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ error: 'No graph found. Run `appatlas scan` first.' }));
+    return;
+  }
+
+  const graph: Graph = JSON.parse(readFileSync(config.graphFile, 'utf8'));
+  const currentHash = graphHash(graph);
+
+  // insights live next to graph.json: <graphFile's parent>/insights/
+  const outDirPath = dirname(config.graphFile);
+  // root is config.root; outDir is relative outDir name (parent dir of graphFile relative to root)
+  const outDir = relative(config.root, outDirPath) || '.';
+  const stored = readAllInsights(config.root, outDir);
+
+  const layers: Record<string, object> = {};
+  for (const insight of stored) {
+    layers[insight.layer] = {
+      ...insight,
+      stale: insight.graphHash !== currentHash,
+    };
+  }
+
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ graphHash: currentHash, layers }));
 }
 
 function sendStatic(res: ServerResponse, config: ServerConfig, path: string): void {

@@ -1,8 +1,15 @@
-import type { Graph, SourceSnippet, RouteSequence } from './types';
+import type { Graph, InsightsResponse, SourceSnippet, RouteSequence } from './types';
 
 export async function fetchGraph(): Promise<Graph> {
   const res = await fetch('/api/graph');
   if (!res.ok) throw new Error((await res.json()).error ?? 'failed to load graph');
+  return res.json();
+}
+
+export async function fetchInsights(): Promise<InsightsResponse> {
+  const res = await fetch('/api/insights');
+  if (res.status === 404) return { graphHash: '', layers: {} };
+  if (!res.ok) throw new Error((await res.json()).error ?? 'failed to load insights');
   return res.json();
 }
 
