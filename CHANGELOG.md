@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.14.0] - 2026-06-15
+
+### Changed
+- **System Design** is now a **tech-stack interaction diagram** (frontend / API /
+  database / cache / storage / auth / realtime / external + their interactions),
+  inferred from `package.json` deps (`graph.dependencies` + `externalHints`) —
+  rendered as Mermaid. (Previously duplicated the feature list.)
+- **Sequence Diagram** view (formerly "Flows") now renders proper **Mermaid**
+  `sequenceDiagram`s.
+- **Files** view is now a readable **vertical directory tree** with an
+  imports / imported-by panel (replaces the overlapping graph).
+- Dashboard layer labels dropped the `L1/L2a/…` codes (plain names).
+
 ## [0.13.0] - 2026-06-15
 
 ### Added
