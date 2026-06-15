@@ -1,9 +1,9 @@
-import { Network, Activity, FolderTree, ShieldCheck, Layers, Boxes, Globe, GitBranch } from 'lucide-react';
+import { Network, Activity, FolderTree, ShieldCheck, Layers, Boxes, Globe, GitBranch, Workflow } from 'lucide-react';
 import type { Graph, NodeType } from '../types';
 import { NODE_KIND } from '../lib/nodeMeta';
 import { cn } from '../lib/utils';
 
-type View = 'graph' | 'health' | 'files' | 'compliance' | 'system' | 'features' | 'api' | 'flows' | NodeType;
+type View = 'graph' | 'health' | 'files' | 'compliance' | 'system' | 'features' | 'api' | 'flows' | 'flow' | NodeType;
 
 const NODE_ORDER: NodeType[] = [
   'route', 'controller', 'service', 'table', 'event', 'queue', 'worker',
@@ -50,21 +50,6 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
             : undefined
         }
         onClick={() => onViewChange('health')}
-      />
-
-      {/* Files view item */}
-      <SidebarItem
-        label="Files"
-        icon={<FolderTree size={15} strokeWidth={2} />}
-        color="#2dd4bf"
-        isActive={view === 'files'}
-        badge={
-          (graph.files?.cycles.length ?? 0) > 0
-            ? graph.files!.cycles.length
-            : undefined
-        }
-        badgeColor="#f87171"
-        onClick={() => onViewChange('files')}
       />
 
       {/* Compliance view item */}
@@ -121,6 +106,28 @@ export function Sidebar({ graph, view, onViewChange }: SidebarProps) {
         color="#f472b6"
         isActive={view === 'flows'}
         onClick={() => onViewChange('flows')}
+      />
+
+      <SidebarItem
+        label="Files · L4"
+        icon={<FolderTree size={15} strokeWidth={2} />}
+        color="#2dd4bf"
+        isActive={view === 'files'}
+        badge={
+          (graph.files?.cycles.length ?? 0) > 0
+            ? graph.files!.cycles.length
+            : undefined
+        }
+        badgeColor="#f87171"
+        onClick={() => onViewChange('files')}
+      />
+
+      <SidebarItem
+        label="Function Flow · L5"
+        icon={<Workflow size={15} strokeWidth={2} />}
+        color="#818cf8"
+        isActive={view === 'flow'}
+        onClick={() => onViewChange('flow')}
       />
 
       {activeTypes.length > 0 && (
