@@ -1,5 +1,44 @@
 // Keep in sync with packages/core/src/types.ts, packages/core/src/health.ts, and packages/core/src/architecture.ts
 
+// ---- Insights types (mirrored from core/src/insights) -----------------------
+
+export type InsightLayer =
+  | 'l1-system'
+  | 'l2a-features'
+  | 'l2b-api'
+  | 'l3-sequence'
+  | 'l4-files'
+  | 'l5-flow'
+  | 'connections';
+
+export interface StoredInsight<T = unknown> {
+  layer: InsightLayer;
+  version: string;
+  graphHash: string;
+  generatedAt: string;
+  data: T;
+  stale: boolean;
+}
+
+export interface L1SystemEntry {
+  name: string;
+  description: string;
+  subsystems: string[];
+  entryPoints: string[];
+  dataStores: string[];
+}
+
+export interface L1SystemData {
+  summary: string;
+  systems: L1SystemEntry[];
+  notes?: string;
+}
+
+export interface InsightsResponse {
+  graphHash: string;
+  layers: Partial<Record<InsightLayer, StoredInsight>>;
+}
+
 // ---- Architecture compliance types (mirrored from core/src/architecture.ts) -
 
 export interface ArchViolation {
