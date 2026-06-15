@@ -1,16 +1,18 @@
-import { useMemo, useState, useCallback, type RefObject, type Ref } from 'react';
+import { useEffect, useMemo, useState, useCallback, type RefObject, type Ref } from 'react';
 import ReactFlow, {
   Background,
   BackgroundVariant,
   Controls,
+  MarkerType,
   MiniMap,
   useReactFlow,
   ReactFlowProvider,
   type Node,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { Search, X, LayoutGrid } from 'lucide-react';
-import type { Graph, GraphNode, NodeType } from '../types';
+import { Search, X, LayoutGrid, Sparkles } from 'lucide-react';
+import type { ConnectionEdge, ConnectionsData, Graph, GraphNode, NodeType, StoredInsight } from '../types';
+import { fetchInsights } from '../api';
 import { toFlow, type RankDir } from '../layout';
 import { AtlasNode } from './CustomNode';
 import { NODE_KIND } from '../lib/nodeMeta';
@@ -65,7 +67,23 @@ function GraphCanvasInner({
 }: GraphCanvasProps) {
   const [query, setQuery] = useState('');
   const [rankdir, setRankdir] = useState<RankDir>('LR');
+  const [showInferred, setShowInferred] = useState(false);
+  const [inferredEdges, setInferredEdges] = useState<ConnectionEdge[]>([]);
   const { fitView } = useReactFlow();
+
+  // Fetch inferred edges once from /api/insights
+  useEffect(() => {
+    fetchInsights()
+      .then((res) => {
+        const layer = res.layers['connections'] as StoredInsight<ConnectionsData> | undefined;
+        if (layer?.data?.edges) {
+          setInferredEdges(layer.data.edges);
+        }
+      })
+      .catch(() => {
+        // silently ignore — overlay is optional
+      });
+  }, []);
 
   const base = useMemo(() => toFlow(graph, rankdir), [graph, rankdir]);
 
@@ -112,15 +130,50 @@ function GraphCanvasInner({
     });
 
     const visibleNodeIds = new Set(mappedNodes.filter((n) => !n.hidden).map((n) => n.id));
+    const graphNodeIds = new Set(graph.nodes.map((n) => n.id));
+
+    // Build the set of existing real edge source->target pairs for dedup
+    const existingEdgePairs = new Set(base.edges.map((e) => `${e.source}->${e.target}`));
+
+    const realEdges = base.edges.map((e) => ({
+      ...e,
+      hidden: !visibleNodeIds.has(e.source) || !visibleNodeIds.has(e.target),
+    }));
+
+    // Build AI-inferred edges when the toggle is on
+    const aiEdges = showInferred
+      ? inferredEdges
+          .filter(
+            (ie) =>
+              graphNodeIds.has(ie.source) &&
+              graphNodeIds.has(ie.target) &&
+              !existingEdgePairs.has(`${ie.source}->${ie.target}`),
+          )
+          .map((ie) => ({
+            id: `inferred:${ie.source}->${ie.target}`,
+            source: ie.source,
+            target: ie.target,
+            label: `~${Math.round(ie.confidence * 100)}%`,
+            animated: false,
+            hidden: !visibleNodeIds.has(ie.source) || !visibleNodeIds.has(ie.target),
+            style: {
+              strokeDasharray: '5 4',
+              stroke: '#fbbf24',
+              opacity: 0.7,
+            },
+            markerEnd: { type: MarkerType.ArrowClosed, color: '#fbbf24' },
+            data: { rationale: ie.rationale, inferred: true },
+            title: ie.rationale,
+            labelStyle: { fill: '#fbbf2499', fontSize: 9, fontFamily: 'monospace' },
+            labelBgStyle: { fill: 'transparent' },
+          }))
+      : [];
 
     return {
       nodes: mappedNodes,
-      edges: base.edges.map((e) => ({
-        ...e,
-        hidden: !visibleNodeIds.has(e.source) || !visibleNodeIds.has(e.target),
-      })),
+      edges: [...realEdges, ...aiEdges],
     };
-  }, [base, query, selected, downstreamSet]);
+  }, [base, query, selected, downstreamSet, showInferred, inferredEdges, graph.nodes]);
 
   return (
     <div ref={containerRef as Ref<HTMLDivElement>} className="relative h-full w-full">
@@ -163,6 +216,34 @@ function GraphCanvasInner({
             </button>
           ))}
         </div>
+
+        {/* AI edges toggle */}
+        <button
+          onClick={() => setShowInferred((v) => !v)}
+          className={cn(
+            'glass flex items-center gap-2 rounded-xl px-3 py-1.5 shadow-lg transition-colors',
+            showInferred
+              ? 'text-fg'
+              : 'text-muted hover:text-fg',
+          )}
+          style={showInferred ? { border: '1px solid #fbbf2450' } : undefined}
+          title="Toggle AI-inferred edges"
+        >
+          <Sparkles size={12} className={cn(showInferred ? 'text-[#fbbf24]' : 'text-faint')} />
+          <span className="font-mono text-[10px] uppercase tracking-widest">AI edges</span>
+          {inferredEdges.length > 0 && (
+            <span
+              className="rounded px-1 py-0.5 font-mono text-[9px] tabular-nums"
+              style={
+                showInferred
+                  ? { background: '#fbbf2420', color: '#fbbf24', border: '1px solid #fbbf2440' }
+                  : { background: 'rgba(255,255,255,0.06)', color: 'var(--color-faint, #4b5563)' }
+              }
+            >
+              {inferredEdges.length}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Focus chip — shown when a subgraph is focused */}
@@ -198,6 +279,24 @@ function GraphCanvasInner({
             </span>
           </div>
         ))}
+
+        {/* AI-inferred edges legend hint — shown only when overlay is ON */}
+        {showInferred && (
+          <div
+            className="glass flex items-center gap-1.5 rounded-lg px-2.5 py-1.5"
+            style={{ border: '1px solid #fbbf2430' }}
+          >
+            <span
+              className="font-mono text-[10px]"
+              style={{ color: '#fbbf2480' }}
+            >
+              ▱
+            </span>
+            <span className="font-mono text-[9px] tracking-wider" style={{ color: '#fbbf24aa' }}>
+              dashed = AI-inferred (unverified)
+            </span>
+          </div>
+        )}
       </div>
 
       <ReactFlow
