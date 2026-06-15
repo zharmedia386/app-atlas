@@ -74,14 +74,123 @@ export function graphHash(graph: Graph): string {
  * Build the structured slice of graph data an agent needs to synthesize the
  * given insight layer.
  *
- * Only `l1-system` is fully implemented in this increment; all other layers
- * return a minimal `{ note }` stub.
+ * Fully implemented: `l1-system`, `l2a-features`, `connections`.
+ * Remaining layers return a minimal `{ note }` stub.
  */
 export function buildLayerInputs(graph: Graph, layer: InsightLayer): object {
   if (layer === 'l1-system') {
     return buildL1Inputs(graph);
   }
+  if (layer === 'l2a-features') {
+    return buildL2aInputs(graph);
+  }
+  if (layer === 'connections') {
+    return buildConnectionsInputs(graph);
+  }
   return { note: `Layer "${layer}" is not yet supported in this increment.` };
+}
+
+function buildL2aInputs(graph: Graph): object {
+  const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  const subs = subsystems(graph);
+
+  // Map each node id to the subsystem names it belongs to
+  // (a node can appear in multiple subsystems when subsystems overlap)
+  const nodeToFeatures = new Map<string, string[]>();
+  for (const s of subs) {
+    for (const id of s.nodeIds) {
+      const existing = nodeToFeatures.get(id) ?? [];
+      existing.push(s.name);
+      nodeToFeatures.set(id, existing);
+    }
+  }
+
+  const subsystemsSummary = subs.map((s) => ({
+    name: s.name,
+    nodeCount: s.nodeCount,
+    counts: s.counts,
+  }));
+
+  const members = subs.map((s) => ({
+    name: s.name,
+    nodes: s.nodeIds.map((id) => {
+      const n = byId.get(id);
+      return { id, type: n?.type ?? 'unknown', name: n?.name ?? id };
+    }),
+  }));
+
+  // Cross-edges: edges whose source and target belong to DIFFERENT subsystems
+  // "Belongs to" is the set of feature names for that node id.
+  // An edge is cross if the two feature-name sets are disjoint.
+  const crossEdges: Array<{
+    source: string;
+    target: string;
+    relation: string;
+    fromFeature: string;
+    toFeature: string;
+  }> = [];
+
+  for (const edge of graph.edges) {
+    const fromFeatures = nodeToFeatures.get(edge.source) ?? [];
+    const toFeatures = nodeToFeatures.get(edge.target) ?? [];
+
+    // Find pairs (from, to) that are different subsystem names
+    for (const from of fromFeatures) {
+      for (const to of toFeatures) {
+        if (from !== to) {
+          crossEdges.push({
+            source: edge.source,
+            target: edge.target,
+            relation: edge.relation,
+            fromFeature: from,
+            toFeature: to,
+          });
+          // Only add once per edge (first differing pair)
+          break;
+        }
+      }
+      if (crossEdges[crossEdges.length - 1]?.source === edge.source &&
+          crossEdges[crossEdges.length - 1]?.target === edge.target) {
+        break;
+      }
+    }
+  }
+
+  return { subsystems: subsystemsSummary, members, crossEdges };
+}
+
+function buildConnectionsInputs(graph: Graph): object {
+  // Build degree map (undirected: count each edge endpoint)
+  const degree = new Map<string, number>();
+  for (const n of graph.nodes) {
+    degree.set(n.id, 0);
+  }
+  for (const e of graph.edges) {
+    degree.set(e.source, (degree.get(e.source) ?? 0) + 1);
+    degree.set(e.target, (degree.get(e.target) ?? 0) + 1);
+  }
+
+  const orphans: string[] = [];
+  const weaklyConnected: string[] = [];
+  for (const [id, deg] of degree) {
+    if (deg === 0) orphans.push(id);
+    else if (deg === 1) weaklyConnected.push(id);
+  }
+
+  const nodes = graph.nodes.map((n) => ({
+    id: n.id,
+    type: n.type,
+    name: n.name,
+    file: n.file,
+  }));
+
+  const edges = graph.edges.map((e) => ({
+    source: e.source,
+    target: e.target,
+    relation: e.relation,
+  }));
+
+  return { nodes, edges, orphans, weaklyConnected };
 }
 
 function buildL1Inputs(graph: Graph): object {

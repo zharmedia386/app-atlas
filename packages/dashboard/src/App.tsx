@@ -14,8 +14,9 @@ import { HealthView } from './components/HealthView';
 import { FilesView } from './components/FilesView';
 import { ComplianceView } from './components/ComplianceView';
 import { SystemView } from './components/SystemView';
+import { FeaturesView } from './components/FeaturesView';
 
-type View = 'graph' | 'health' | 'files' | 'compliance' | 'system' | NodeType;
+type View = 'graph' | 'health' | 'files' | 'compliance' | 'system' | 'features' | NodeType;
 
 const THEME_KEY = 'appatlas.theme';
 
@@ -155,6 +156,8 @@ export function App() {
                   <ComplianceView graph={graph} />
                 ) : view === 'system' ? (
                   <SystemView graph={graph} />
+                ) : view === 'features' ? (
+                  <FeaturesView graph={graph} />
                 ) : (
                   <ExplorerList
                     graph={graph}

@@ -138,6 +138,36 @@ export interface RouteSequence {
   messages: { from: string; to: string; relation: EdgeType }[];
 }
 
+// ---- L2a Feature Areas types -------------------------------------------------
+
+export interface L2aFeature {
+  name: string;
+  description: string;
+  subsystems: string[];
+  routes: string[];
+  services: string[];
+  tables: string[];
+  relatedFeatures: string[];
+}
+
+export interface L2aFeaturesData {
+  features: L2aFeature[];
+}
+
+// ---- Connections (AI-inferred edges) types -----------------------------------
+
+export interface ConnectionEdge {
+  source: string;
+  target: string;
+  relation: EdgeType;
+  confidence: number;
+  rationale: string;
+}
+
+export interface ConnectionsData {
+  edges: ConnectionEdge[];
+}
+
 // ---- File-dependency graph types (mirrored from core/src/file-deps.ts) ------
 
 export interface FileNode {

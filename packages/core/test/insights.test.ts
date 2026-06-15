@@ -171,12 +171,10 @@ describe('buildLayerInputs — l1-system', () => {
 
 describe('buildLayerInputs — unsupported layers', () => {
   const unsupportedLayers: InsightLayer[] = [
-    'l2a-features',
     'l2b-api',
     'l3-sequence',
     'l4-files',
     'l5-flow',
-    'connections',
   ];
 
   for (const layer of unsupportedLayers) {
@@ -185,4 +183,146 @@ describe('buildLayerInputs — unsupported layers', () => {
       expect(typeof result.note).toBe('string');
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Two-cluster graph for l2a-features and connections tests
+//   Cluster A: route:GET /orders → service:OrderService → table:Order
+//   Cluster B: route:GET /products → service:ProductService → table:Product
+//   Orphan:    service:Orphan  (no edges)
+//   Cross-edge: service:OrderService → service:ProductService (dependsOn)
+// ---------------------------------------------------------------------------
+
+const twoClusterGraph: Graph = {
+  version: '0.12.0',
+  generatedAt: '2026-01-01T00:00:00.000Z',
+  root: '/app',
+  nodes: [
+    { id: 'route:GET /orders', type: 'route', name: 'GET /orders', file: 'src/orders/orders.controller.ts', line: 5, meta: { method: 'GET', path: '/orders' } },
+    { id: 'service:OrderService', type: 'service', name: 'OrderService', file: 'src/orders/orders.service.ts', line: 3 },
+    { id: 'table:Order', type: 'table', name: 'Order', file: 'prisma/schema.prisma', line: 10 },
+    { id: 'route:GET /products', type: 'route', name: 'GET /products', file: 'src/products/products.controller.ts', line: 5, meta: { method: 'GET', path: '/products' } },
+    { id: 'service:ProductService', type: 'service', name: 'ProductService', file: 'src/products/products.service.ts', line: 3 },
+    { id: 'table:Product', type: 'table', name: 'Product', file: 'prisma/schema.prisma', line: 20 },
+    { id: 'service:Orphan', type: 'service', name: 'Orphan', file: 'src/orphan.service.ts', line: 1 },
+  ],
+  edges: [
+    { id: 'e1', source: 'route:GET /orders', target: 'service:OrderService', relation: 'dependsOn' },
+    { id: 'e2', source: 'service:OrderService', target: 'table:Order', relation: 'queries' },
+    { id: 'e3', source: 'route:GET /products', target: 'service:ProductService', relation: 'dependsOn' },
+    { id: 'e4', source: 'service:ProductService', target: 'table:Product', relation: 'queries' },
+    // cross-subsystem edge: orders cluster → products cluster
+    { id: 'e5', source: 'service:OrderService', target: 'service:ProductService', relation: 'dependsOn' },
+  ],
+  stats: {
+    route: 2, controller: 0, service: 3, table: 2,
+    event: 0, queue: 0, worker: 0, guard: 0, interceptor: 0, pipe: 0, middleware: 0,
+  },
+};
+
+describe('buildLayerInputs — l2a-features', () => {
+  const inputs = buildLayerInputs(twoClusterGraph, 'l2a-features') as {
+    subsystems: Array<{ name: string; nodeCount: number; counts: object }>;
+    members: Array<{ name: string; nodes: Array<{ id: string; type: string; name: string }> }>;
+    crossEdges: Array<{ source: string; target: string; relation: string; fromFeature: string; toFeature: string }>;
+  };
+
+  it('returns an object with "subsystems" key', () => {
+    expect(Array.isArray(inputs.subsystems)).toBe(true);
+    expect(inputs.subsystems.length).toBeGreaterThan(0);
+  });
+
+  it('subsystems entries have name, nodeCount, counts', () => {
+    const s = inputs.subsystems[0];
+    expect(typeof s.name).toBe('string');
+    expect(typeof s.nodeCount).toBe('number');
+    expect(typeof s.counts).toBe('object');
+  });
+
+  it('returns an object with "members" key', () => {
+    expect(Array.isArray(inputs.members)).toBe(true);
+    expect(inputs.members.length).toBeGreaterThan(0);
+  });
+
+  it('members entries have name and nodes array with id/type/name', () => {
+    const m = inputs.members[0];
+    expect(typeof m.name).toBe('string');
+    expect(Array.isArray(m.nodes)).toBe(true);
+    expect(m.nodes.length).toBeGreaterThan(0);
+    const n = m.nodes[0];
+    expect(typeof n.id).toBe('string');
+    expect(typeof n.type).toBe('string');
+    expect(typeof n.name).toBe('string');
+  });
+
+  it('returns an object with "crossEdges" key', () => {
+    expect(Array.isArray(inputs.crossEdges)).toBe(true);
+  });
+
+  it('crossEdges captures edges between different subsystems', () => {
+    // e5: OrderService → ProductService is a cross-cluster edge
+    expect(inputs.crossEdges.length).toBeGreaterThan(0);
+    const ce = inputs.crossEdges[0];
+    expect(typeof ce.source).toBe('string');
+    expect(typeof ce.target).toBe('string');
+    expect(typeof ce.relation).toBe('string');
+    expect(typeof ce.fromFeature).toBe('string');
+    expect(typeof ce.toFeature).toBe('string');
+  });
+});
+
+describe('buildLayerInputs — connections', () => {
+  const inputs = buildLayerInputs(twoClusterGraph, 'connections') as {
+    nodes: Array<{ id: string; type: string; name: string; file?: string }>;
+    edges: Array<{ source: string; target: string; relation: string }>;
+    orphans: string[];
+    weaklyConnected: string[];
+  };
+
+  it('returns an object with "nodes" key', () => {
+    expect(Array.isArray(inputs.nodes)).toBe(true);
+    expect(inputs.nodes.length).toBe(twoClusterGraph.nodes.length);
+  });
+
+  it('nodes entries have id, type, name, file', () => {
+    const n = inputs.nodes[0];
+    expect(typeof n.id).toBe('string');
+    expect(typeof n.type).toBe('string');
+    expect(typeof n.name).toBe('string');
+    // file is optional (undefined is fine), but key should exist when present
+  });
+
+  it('returns an object with "edges" key', () => {
+    expect(Array.isArray(inputs.edges)).toBe(true);
+    expect(inputs.edges.length).toBe(twoClusterGraph.edges.length);
+  });
+
+  it('edges entries have source, target, relation', () => {
+    const e = inputs.edges[0];
+    expect(typeof e.source).toBe('string');
+    expect(typeof e.target).toBe('string');
+    expect(typeof e.relation).toBe('string');
+  });
+
+  it('returns an object with "orphans" key', () => {
+    expect(Array.isArray(inputs.orphans)).toBe(true);
+  });
+
+  it('orphans contains the isolated node', () => {
+    // service:Orphan has no edges at all → degree 0
+    expect(inputs.orphans).toContain('service:Orphan');
+  });
+
+  it('returns an object with "weaklyConnected" key', () => {
+    expect(Array.isArray(inputs.weaklyConnected)).toBe(true);
+  });
+
+  it('weaklyConnected contains nodes with exactly degree 1', () => {
+    // table:Order has 1 incoming (from OrderService) and 0 outgoing → degree 1
+    expect(inputs.weaklyConnected).toContain('table:Order');
+    // table:Product has 1 incoming (from ProductService) and 0 outgoing → degree 1
+    expect(inputs.weaklyConnected).toContain('table:Product');
+    // The orphan has degree 0, so it should NOT be in weaklyConnected
+    expect(inputs.weaklyConnected).not.toContain('service:Orphan');
+  });
 });
