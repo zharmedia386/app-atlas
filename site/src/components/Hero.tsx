@@ -1,9 +1,32 @@
-import { useEffect, useRef } from 'react';
-import { ArrowRight, GitFork } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, GitFork, Volume2, VolumeX } from 'lucide-react';
 import CopyButton from './CopyButton';
 
 export default function Hero() {
   const heroRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+
+  // Try to start with sound; browsers that block unmuted autoplay keep it
+  // muted until the first click on the toggle.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = false;
+    v.play().then(() => setMuted(false)).catch(() => {
+      v.muted = true;
+      setMuted(true);
+    });
+  }, []);
+
+  const toggleSound = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    const next = !muted;
+    v.muted = next;
+    if (!next) v.play().catch(() => {});
+    setMuted(next);
+  };
 
   useEffect(() => {
     const el = heroRef.current;
@@ -197,15 +220,33 @@ export default function Hero() {
               </div>
             </div>
             <video
+              ref={videoRef}
               src="./demo.mp4"
               poster="./demo-poster.jpg"
               autoPlay
-              muted
+              muted={muted}
               loop
               playsInline
               className="w-full block"
               style={{ maxHeight: '520px', objectFit: 'cover', objectPosition: 'top' }}
             />
+            <button
+              onClick={toggleSound}
+              aria-label={muted ? 'Unmute demo' : 'Mute demo'}
+              className="absolute flex items-center gap-2 rounded-full text-xs font-mono font-medium transition-colors"
+              style={{
+                bottom: '16px',
+                right: '16px',
+                padding: '8px 14px',
+                color: muted ? '#07080c' : '#e7e9f0',
+                background: muted ? '#2dd4bf' : 'rgba(7,8,12,0.7)',
+                border: '1px solid rgba(255,255,255,0.14)',
+                backdropFilter: 'blur(8px)',
+              }}
+            >
+              {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              {muted ? 'Sound off' : 'Sound on'}
+            </button>
           </div>
         </div>
       </div>
