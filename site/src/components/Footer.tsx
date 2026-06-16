@@ -23,7 +23,7 @@ export default function Footer() {
             className="text-xs mt-1 font-mono tracking-wide"
             style={{ color: '#565d70' }}
           >
-            No AI · No API keys · 100% local
+            No AI baked in · No API keys · 100% local · BYO agent via MCP
           </p>
         </div>
 

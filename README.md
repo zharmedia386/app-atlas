@@ -12,7 +12,10 @@
 
 Architecture observability for JavaScript/TypeScript backends. Scans your code,
 builds a graph of how it actually works, and serves an interactive local
-dashboard. **No AI, no API keys, 100% local.**
+dashboard. **No AI baked in. No API keys. 100% local.** The scanner is pure
+static analysis — it ships no model and makes no inference. Optionally connect
+your own coding agent (Claude, Cursor) over MCP for AI narration: your editor,
+your keys.
 
 > Swagger answers *"what APIs exist?"* — AppAtlas answers *"how does this app actually work?"*
 

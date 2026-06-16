@@ -115,7 +115,8 @@ export default function Hero() {
         >
           AppAtlas scans your NestJS, Express, Fastify, Hono, or Next.js codebase into an
           interactive architecture graph — routes, dependencies, health scores, and more.
-          No AI. No API keys. 100% local.
+          No AI baked in. No API keys. 100% local — bring your own coding agent over MCP
+          for optional AI narration.
         </p>
 
         {/* Kicker line */}
