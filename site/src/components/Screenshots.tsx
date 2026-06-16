@@ -2,6 +2,34 @@ import Section from './Section';
 
 const shots = [
   {
+    src: './system-design.png',
+    alt: 'AppAtlas System Design — tech-stack interaction diagram (frontend, API, database, cache, storage)',
+    caption: 'System Design',
+    desc: 'How your tech stack actually talks — frontend, API, DB, cache, storage',
+    accent: '#2dd4bf',
+  },
+  {
+    src: './sequence.png',
+    alt: 'AppAtlas sequence diagram rendered as Mermaid — request call chain from route to service to table',
+    caption: 'Sequence Diagram',
+    desc: 'Per-route call chains, rendered as Mermaid',
+    accent: '#a78bfa',
+  },
+  {
+    src: './detail-panel.png',
+    alt: 'AppAtlas detail panel showing route metadata, sequence diagram, and API test workbench',
+    caption: 'Detail Panel',
+    desc: 'Route metadata, source, sequence, and an API-test workbench in one pane',
+    accent: '#38bdf8',
+  },
+  {
+    src: './files.png',
+    alt: 'AppAtlas Files view — vertical directory tree with imports and importers',
+    caption: 'Files',
+    desc: 'Readable directory tree with imports / imported-by and cycle detection',
+    accent: '#fbbf24',
+  },
+  {
     src: './command-palette.png',
     alt: 'AppAtlas command palette — ⌘K search across all routes and nodes',
     caption: '⌘K Command Palette',
@@ -9,10 +37,10 @@ const shots = [
     accent: '#2dd4bf',
   },
   {
-    src: './detail-panel.png',
-    alt: 'AppAtlas detail panel showing route metadata, sequence diagram, and code health metrics',
-    caption: 'Detail Panel',
-    desc: 'Route metadata, sequence diagrams, and health scores in one pane',
+    src: './dashboard.png',
+    alt: 'AppAtlas architecture graph — interactive React Flow dashboard',
+    caption: 'Architecture Graph',
+    desc: 'The full interactive graph — search, focus, layouts, light/dark',
     accent: '#a78bfa',
   },
 ];
