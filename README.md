@@ -16,6 +16,10 @@ dashboard. **No AI, no API keys, 100% local.**
 
 > Swagger answers *"what APIs exist?"* — AppAtlas answers *"how does this app actually work?"*
 
+<video src="https://appatlas.vercel.app/demo.mp4" poster="https://appatlas.vercel.app/demo-poster.jpg" controls muted loop playsinline width="100%"></video>
+
+> ▶️ **[Watch the 60-second tour](https://appatlas.vercel.app)** — scan → graph → System Design → sequences → files → function flow → ⌘K → MCP.
+
 ![AppAtlas dashboard](./docs/images/dashboard.png)
 
 ## What it discovers

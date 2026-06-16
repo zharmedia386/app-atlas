@@ -196,12 +196,15 @@ export default function Hero() {
                 localhost:3000 — AppAtlas
               </div>
             </div>
-            <img
-              src="./dashboard.png"
-              alt="AppAtlas dashboard showing architecture graph with service nodes and dependencies"
+            <video
+              src="./demo.mp4"
+              poster="./demo-poster.jpg"
+              autoPlay
+              muted
+              loop
+              playsInline
               className="w-full block"
               style={{ maxHeight: '520px', objectFit: 'cover', objectPosition: 'top' }}
-              loading="eager"
             />
           </div>
         </div>

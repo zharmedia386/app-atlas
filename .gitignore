@@ -10,3 +10,8 @@ sample/
 
 # Claude Code scratch (worktrees, etc.)
 .claude/
+
+# Installed agent skills + video-build scratch (not part of the package)
+.agents/
+skills-lock.json
+videos/
